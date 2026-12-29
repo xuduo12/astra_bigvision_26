@@ -1,0 +1,113 @@
+# 实验配置快照（可导出到 NX / 新主机复现）
+# 依据：2026-12-22 Bruce（Ubuntu 原生 + RTX 4060 Laptop）真机验证：
+#   - GPU 检测 11–12 ms（CUDA EP）
+#   - v3 降噪链路：15 ms 曝光 @70 fps 控制环 + CV 卡尔曼（q=30, r=0.30）+ 角速度死区 8°/s
+#     + 上位机→C 板 60 Hz 连续下发 + dist_alpha=0.08
+#   修订原因（17:01 长跑实测）：q=250/r=0.20/rate-gate=2/100Hz 下 ω̂ 噪声 ±2.3°/s 进入 lead 外推，
+#   下发指令 ±0.3° 以 50–100 Hz 抖动，固件 at_target 位逐帧翻转 → 电机高频微抖；
+#   同时 100 Hz 长跑 5 分钟后 C 板 0x81 状态帧断流（固件文档要求 20–30 Hz）→ 默认降到 60 Hz。
+# 对应一键脚本：scripts/follow_test.sh（跟随演示）和
+#   scripts/record_session.sh <sid> exp <s>（正式录视频，exp = 本快照参数）
+version: 3
+date: "2026-12-22"
+base_config: config/competition_live.yaml
+profile: exp
+purpose: "联盟赛重装 42mm 自瞄：高频检测（~70 fps）+ 60 Hz 指令下发 + CV 卡尔曼降噪（NX 复现）"
+
+detector:
+  backend: onnx
+  model_path: weights/rm4pt_best.onnx   # 部署包内路径；仓库内为 ../../models/rm4pt/rm4pt_best.onnx
+  imgsz: 640
+  conf: 0.25
+  iou: 0.45
+  device: cuda                          # cpu|cuda|trt；无 CUDA EP 时自动回退 CPU（NX 可用 cpu/trt）
+  onnx_threads: 8                       # --onnx-threads；CPU 回退时建议按核心数调整
+  # Bruce 环境：source scripts/gpu_env.sh → /opt/autoaim-gpu-venv/bin/python + onnxruntime-gpu==1.23.2
+  # 【实测 2026-12-22】640x640 detect 全耗时（前处理+推理+向量化后处理）：
+  #   CUDA EP  p50=11.25 ms / p95=12.67 ms（含 14.5 ms 启动预热）
+  #   CPU EP   p50=30.97 ms / p95=36.90 ms（8 线程）
+  #   CUDA 初始化异常时（cuInit=999）：重启 nvidia_uvm 模块即可恢复（需 sudo）。
+  # NX 环境：按 NX 的 ORT/TensorRT 安装选择 device=trt 或 cpu
+
+camera:
+  driver: daheng
+  model: MER-139-210U3C
+  roi: [640, 640, 320, 192]             # width,height,offset_x,offset_y
+  exposure_us: 15000                    # 15 ms（短曝光支撑高帧率；需补光，无补光基线 80 ms）
+  gain: 16
+  fps: 60                               # 目标采集帧率：电控确认接收 60 Hz，60 fps 与下行/接收 1:1 消 6.3Hz 拍频（原 70→实测 66.4）
+  # 【实测 2026-12-22】曝光/帧率 → 控制环实测（Bruce，GPU 检测，640x640 无目标全图推理）：
+  #   15 ms @70 fps → 66.9 fps（loop p50 14.9 ms / p95 18.7 ms，mean≈26）
+  #   12 ms @85 fps → 83.5 fps（loop p50 11.8 ms）
+  #   10 ms @100 fps → 91.0 fps（loop p50 10.1 ms）
+  #   20 ms @55 fps → 50.2 fps（loop p50 19.9 ms）
+  # 亮度代价：80 ms 时 mean≈184 → 15 ms 时 mean≈25，需补光/增益（gain=16 已满）才能保持识别距离；
+  # 若无法补光，可退回 20–25 ms @40–50 fps（仍高于旧 12.5 fps），并相应减小 --fps。
+  # auto exposure 关闭（--no-adaptive），避免自适应升曝光把帧率拖回 <60 fps。
+
+follow:
+  # 整链延迟补偿：t_cap=曝光中点；发送时刻 t_send 的外推目标时刻 = max(t_cap+lead_ms, t_send+link_ms)
+  lead_ms: 35                           # 15 ms 曝光下 age≈20 ms + link 10 ms ≈ 30–35 ms
+  pitch_lead_ms: 35
+  link_delay_ms: 10                     # 串口发送 + 固件 100Hz 周期 + 读出/传输
+  hold_ms: 250                          # 丢目标保持最后指令（<300ms MCU 看门狗）
+  # CV 卡尔曼（真 KF：2 状态 [θ, ω]，非旧固定增益 alpha-beta）
+  filter: kf
+  kf_q_dps2: 30                         # 过程噪声加速度谱密度 deg/s²（原 250；降后静止 ω̂ 噪声 ~0.7°/s）
+  kf_r_deg: 0.30                        # PnP 角度测量噪声标准差 deg（原 0.20；更保守，平滑静态输出）
+  kf_gate_chi2: 16                      # 新息 NIS 门限（4σ）；|innov|>max_jump 仍走重捕
+  rate_gate: 8.0                        # |ω̂|<8°/s 不外推（原 2.0；σ20ms lead 内噪声上限）——静止目标不放大噪声
+  # 下发（60 Hz）：默认帧触发——每帧新后验立刻发（无独立定时器拍频），50ms 心跳保活
+  send_hz: 60                           # 原 100：实测 5 秒正常（100.01Hz/0 errors）但长跑后 C 板 0x81 断流；60 仍 ≥60Hz 目标
+  tx_trigger: frame                     # frame|timer（默认 frame；AA_TX_TRIGGER 可 A/B）
+  tx_deadband_deg: 0.03                 # 静止微抖死区：相对上一帧下发值变化 < 0.03° 沿用旧值
+  rate_gate_confirm_frames: 2           # |ω̂| 连续 2 帧过 rate_gate 才外推（防通断翻转）
+  max_slew_dps: 540                     # 指令斜率限幅（抑制换板/重捕阶跃）
+  lock_grace: 0.45
+  dist_alpha: 0.08                      # 原 0.2；压 bbox 宽→距离→弹道 pitch 的 ±0.3–0.4° 抖动
+
+# 旧基线（2026-12-22 上午 CPU/80 ms 会话，仅留档对照）：
+#   exposure 80 ms → 12.5 fps；CPU 检测 lat≈42 ms；下行 25 Hz（实际 12.5 Hz）
+#   实测抖动：dyaw rms≈0.63°、p95 0.83°、换板/异常最大 10.3°；raw 帧间差 p95 0.35°
+legacy_80ms_baseline:
+  exposure_us: 80000
+  camera_fps: 12.5
+  send_hz_nominal: 25
+  command_actual_hz: 12.5
+  smoother: "alpha-beta (fixed gain 0.25/0.036)，非全状态卡尔曼"
+
+simfire_dry_run:                        # 仅 scripts/follow_test.sh 的模拟靶参数（无实弹）
+  sim_plate: small
+  sim_spin: 0
+  sim_plates: 1
+  sim_distance_m: 3.81
+  sim_azimuth_deg: -9.0
+  sim_armor_radius_m: 0.35
+  sim_gate: track
+
+recording:
+  contract: docs/plan/SESSION_PIPELINE_CONTRACT.md   # 接口冻结 v1
+  script: "scripts/record_session.sh <session_id> exp <seconds>"
+  sid_format: "<YYYYMMDD>_<large|small>_<N>m_<0|+deg|-deg>[_<pDEG|mDEG>]_<static|x05|x1|x2|y03|dual>_<N>ms_rNN"
+  min_seconds_per_session: 30
+  min_repeats_per_point: 3
+  files:
+    - raw/video.mp4                     # mp4v，640x640，写入帧率=实测控制环 fps
+    - logs/live_follow.log              # stdout tee
+    - logs/live_follow_detail.log       # 1Hz 文本日志（字段顺序冻结）
+    - logs/live_follow.trace.jsonl      # 逐帧 trace（首行 meta + 每视频帧一行）
+    - logs/analysis.txt
+    - metrics.json
+    - metrics.csv
+    - meta.json                         # 人工补 operator/safety_officer/target.color/lighting
+    - notes.md
+  gates:
+    static:  "hit_pct_frame>=95, dyaw_rms<=0.2, dpitch_rms<=0.2, no_det_gap_max<=0.5 s"
+    dynamic: "hit_pct_frame>=80, dyaw_rms<=1.5, max(|dyaw|,|dpitch|)<=3.0"
+    g5:      "verify_session.py 全 PASS（目录/meta/trace/视频/指标一致）"
+
+safety:
+  fire_enabled: false
+  follow_never_fire: true
+  mcu_watchdog_ms: 300
+  note: "follow 模式只发 yaw/pitch 目标（指令线程写死 fire=False）；开火须 --fire + --armed + 30s TTL + 清场 + 安全员"

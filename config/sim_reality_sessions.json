@@ -1,0 +1,114 @@
+{
+ "schema": "sim_reality_sessions/v1",
+ "note": "sim-only 真实性对账基线（真枪可见发弹/命中）。不被 any live 代码读取；数据来源见各会话 label_source。",
+ "sessions": {
+  "003643": {
+   "trace": "/tmp/bruce_follow_20261228_003643_trace.jsonl",
+   "real_fire_events": "visual_audit_frames：20 发发弹帧由编辑 mp4（r6/clip）目视标注，wall = started_wall + 首帧 t + rel_first，脉宽记 0.2s 仅满足非空推判定",
+   "visual_fire_events": "config/sim_visual_fire_003643.jsonl",
+   "visual_fire_time_bias_s": -0.13,
+   "visual_fire_time_bias_source": "P2-e：视觉事件 wall 等于标注帧 stamp（采集完成时刻，比曝光中点 t_cap 晚约 0.069s）；目视标注帧是弹丸已飞到靶前、清晰可辨的帧（r6/clip f_002 可见弹丸已与靶机重叠），不是出膛帧。按实弹 v0=12/k=0.0047718 反推弹丸飞至可见位置约 0.13s，故真实出膛 ≈ 事件 stamp −0.13s；仅适用于 003643 目视标注事件，其他会话默认 0。20 发 GT 命中集扫描：d=−0.13 命中集与真枪一致率 17/20（默认 0 为 9/20），取此值。",
+   "visual_window_rel_s": [
+    90.95,
+    124.1
+   ],
+   "n_visible": 20,
+   "n_hit": 11,
+   "n_miss": 9,
+   "hit_indices": [
+    3,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    13,
+    14,
+    15,
+    17
+   ],
+   "miss_indices": [
+    1,
+    2,
+    4,
+    11,
+    12,
+    16,
+    18,
+    19,
+    20
+   ],
+   "impacts_dx_px": [
+    58,
+    48,
+    0,
+    -68,
+    22,
+    -24,
+    1,
+    30,
+    22,
+    32,
+    62,
+    -68,
+    -8,
+    -4,
+    -2,
+    -61,
+    26,
+    -50,
+    -10,
+    -32
+   ],
+   "hit_rule": "|dx|<=35px (plate half-width + ball radius 8px)，由图 audit_003643/fig_dx_003643.png、fig_gallery_003643.png 逐发 S1..S20 标注",
+   "label_source": "audit_003643 fig_gallery_003643.png / fig_dx_003643.png（S1..S20，边界±2 发）",
+   "sim_ballistics": {
+    "v0": 12.0,
+    "k_drag": 0.0047718,
+    "note": "003643 trace meta 为旧 nominal v0=15.0/k=0.0043965；按 competition_live.yaml 实弹标定 12.0/0.0047718 回放（与 P0-1 同口径）"
+   }
+  },
+  "021209": {
+   "trace": "/tmp/bruce_follow_20261228_021209_trace.jsonl",
+   "real_fire_events": "trace frame.status&2 边沿（45 脉冲；原 fire_events.jsonl 录制目录已清理）",
+   "n_fb_on": 45,
+   "n_visible": 22,
+   "n_hit": 4,
+   "n_miss": 18,
+   "hit_split": {
+    "static": 4,
+    "spin": 0
+   },
+   "visible_split": {
+    "static": 4,
+    "spin": 18
+   },
+   "n_dry_push": 23,
+   "label_source": "HANDOFF_20261228 汇总（45 fb_on；可见 22=4静+18旋；4/22=18.2%，静态4/4、旋转0/18 全落两板间隙；23 空推）；逐发主题标签未留机读文件"
+  },
+  "035640": {
+   "trace": "/tmp/bruce_follow_20261228_035640_trace.jsonl",
+   "real_fire_events": "trace frame.status&2 边沿（11 脉冲，t=110.4..133.4s）",
+   "n_fb_on": 11,
+   "n_visible": 11,
+   "n_hit": 0,
+   "n_miss": 11,
+   "hit_indices": [],
+   "miss_indices": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11
+   ],
+   "label_source": "HANDOFF_20261228 / postmortem_035640：11 发全可见、全部落两块前板间隙（0/11）"
+  }
+ }
+}

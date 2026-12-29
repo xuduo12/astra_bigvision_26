@@ -1,0 +1,126 @@
+# 比赛部署配置（权重不随包分发；model_path 指向本机权重）
+camera:
+  driver: synthetic          # synthetic | video | opencv | daheng
+  source: ""
+  width: 1280
+  height: 1024
+  exposure_us: 3000
+  gain: 8
+intrinsics: {width: 1280, height: 1024, fx: 1301.3619, fy: 1301.3619, cx: 648.7832, cy: 510.6067,
+             k1: -0.081795, k2: 0.125403, p1: -0.008215, p2: 0.001897}
+extrinsics:
+  R: [0, 0, 1, -1, 0, 0, 0, -1, 0]
+  t: [0.10, 0.0, 0.0]
+  boresight_yaw_deg: 0.0
+  boresight_pitch_deg: 0.0
+armor: {width: 0.133797, height: 0.052081}
+detector:
+  backend: threshold         # onnx | threshold
+  model_path: ../../models/rm4pt/rm4pt_best.onnx
+  imgsz: 640
+  conf: 0.25
+  iou: 0.45
+  color: red
+  min_area: 80
+  # [2026-12-23 真车迁移 P1] 曝光感知去模糊 + 角点精修前端（autoaim/real_vision.py）
+  #   enable=false（默认）：原样返回底层检测器、零开销、行为等价旧链路；
+  #   仅在离线回放/台架验证通过后逐级打开；不改 PnP/跟踪/安全门/开火逻辑。
+  live_deblur:
+    enable: false
+    deblur: true          # false = 只开角点直线精修（分级放量 A 档；不改图像）
+    mode: rl              # rl | wiener
+    nsr: 0.02             # Wiener 正则（噪声/信号功率比）
+    rl_iters: 6           # ROI 上 RL 迭代次数
+    exposure: uniform     # uniform | coded（编码曝光需频闪快门硬件，迁移前勿开）
+    code: c21
+    min_blur_px: 8.0      # 低于此值只做角点精修（不反卷积；benchtool 见 docs 迁移路线）
+    max_blur_px: 24.0     # 高于此值认为先验失真，回退原检测
+    max_age_s: 0.20       # 两帧先验间隔上限
+    max_speed_px_s: 6000.0
+    roi_margin: 0.65
+    roi_pad_px: 20.0
+    min_roi_px: 40
+    refine_corners: true  # 亮度域 50% 上升沿 + TLS 直线拟合角点精修（带守卫）
+    refine_after_deblur: false  # 反卷积后跳过 50% 上升沿精修（RL 振铃会偏置交点）
+    refine_min_edge_px: 24.0
+    refine_half_width: 6.0
+    refine_max_shift_px: 6.0
+    refine_max_area_ratio: 1.25
+    default_exposure_s: 0.0
+
+ballistics: {v0: 15.0, k_drag: 0.0043965, g: 9.81, launch_delay_s: 0.165, pre_fire_s: 0.122}
+fire:
+  enabled: false
+  max_yaw_deg: 90.0
+  min_pitch_deg: -30.0
+  max_pitch_deg: 45.0
+  heat_q0: 300
+  heat_q2: 500
+  cool_per_s: 100
+  shot_heat: 100
+  sustain_s: 4.0
+  pitch_tol_deg: 0.05
+  yaw_tol_deg: 0.05
+  feedback_fresh_s: 0.5
+  cooldown_s: 1.0
+  quantize_10hz: true
+power: {cap_w: 50, buffer_j: 60, pre_s: 0.12, fire_s: 0.04, post_s: 0.18,
+        chassis_limit_in_window: 5, chassis_powered_in_auto: true}
+serial: {port: /dev/ttyACM0, baud: 115200, protocol: v13, send_hz: 60, dry_run: true, angle_unit: rad, angle_mode: delta, delta_resync_s: 0.25}
+planner:
+  enable: true
+  enable_dp: true
+  first_shot_bias_yaw_deg: 0.0
+  first_shot_bias_pitch_deg: 0.0
+  bias_limit_deg: 1.5
+  bias_gain: 0.6
+  v0_gain: 0.5
+  v0_min: 14.0
+  v0_max: 17.0
+  spinup_s: 0.6
+  track_age_s: 0.2
+  settle_frames: 3
+  dp_cost: 0.15
+  dp_horizon: 3
+  dp_learn: 0.5
+  # 15m 实弹实测（2026-12-17，20 发）：σ_yaw=0.327° / σ_pitch=0.391°；
+  # 原标量 dp_sigma=0.15° 比实测小 0.46×，DP 会高估命中率（已改为各向异性实测值）
+  dp_sigma_yaw_deg: 0.327
+  dp_sigma_pitch_deg: 0.391
+  # 初始偏差 = 15m 弹群质心相对装甲中心偏移的补偿量（瞄准指令加量，pitch 正=抬高）：
+  # 实测偏低 40.4 mm（pitch −0.1542°，单侧 p≈0.04）；横向 −13.7 mm 仅 0.7σ_mean 不显著，保持 0
+  bias_init_yaw_deg: 0.0
+  bias_init_pitch_deg: 0.154
+  v0: 15.0
+trajectory:
+  observe_s: 0.45            # 观测窗下限（近距）；有效窗口见 observe_margin_s 自适应
+  observe_margin_s: 0.15     # 窗口 = max(observe_s, launch_delay + flight_s + margin)：15m → 1.34 s
+  synthetic_inject: true      # dry 演示用；live 必须 false
+  min_area: 3
+  max_area: 160
+  impact_min_area: 25
+  max_fit_rmse_px: 6.0
+world: {yaw_deg: 0.0, distance_m: 4.0, yaw_rate_dps: 0.0}
+control: {mode: auto}
+pnp: {rms_soft_px: 1.0, rms_reject_px: 2.0, allow_bbox_fallback: true, min_quad_area: 30.0}
+tracker:
+  q: 8.0
+  r: 0.5
+  gate_chi2: 9.21
+  max_predict: 0.5
+  lowq_r_scale: 2.0
+  r_tiers: [[3.0, 0.15], [6.0, 0.3], [1e9, 0.6]]
+predictor: {max_iters: 5, converge_s: 0.0005}
+entity:
+  enable: true
+  gate_deg: 4.0
+  dist_gate_m: 0.8
+  confirm_frames: 3
+  max_age_s: 0.6
+  require_color_confirm: false
+  enemy_color: red
+logging:
+  health_every_s: 5.0
+  trace_every: 5
+  ballistics_ledger: /tmp/ballistics_ledger.jsonl
+  events: ""   # 空=与 trace 同目录同名 .events.jsonl

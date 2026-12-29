@@ -1,0 +1,14 @@
+{
+  "schema": "simfire_ballistics/v1",
+  "note": "SimFireEngine 独立运行/单测的弹道与炮口默认口径唯一来源（仅 sim 读取；live 显式传 --sim-v0 或读 competition_live.yaml，不读本文件）。v0/k_drag/g/launch_delay_s/pre_fire_s/muzzle_* = SimFireConfig 默认口径，保持历史 sim 默认 16.0/0.0043965（与 tests/test_simfire.py 3b 的 v_los 区间绑定）；replay_v0/replay_k_drag = 离线回放工具 tools/sim_replay_check.py 的兜底口径（实弹标定 12.0/0.0047718），仅在 CLI 与会话/ trace meta 均未给出口径时使用，不影响 SimFireConfig 默认与 3b。 P2-d 决定：在 tests/test_simfire.py 3b 未按实弹口径重标前，SimFireConfig 默认保持 v0=16.0/k_drag=0.0043965（3 m 直瞄 v_mm=-135.7 在 3b 窗口 -200..-100 内；换实弹口径为 -241.3 越界）；回放统一走 replay_v0/replay_k_drag 实弹口径。契约由 tests/test_simfire_ballistics_contract.py 锁定（JSON 默认==SimFireConfig 默认==回放兜底==competition_live.yaml ballistics）。",
+  "v0": 16.0,
+  "k_drag": 0.0043965,
+  "g": 9.81,
+  "launch_delay_s": 0.165,
+  "pre_fire_s": 0.122,
+  "muzzle_forward_m": 0.0,
+  "muzzle_up_m": 0.0,
+  "replay_v0": 12.0,
+  "replay_k_drag": 0.0047718,
+  "replay_note": "P2-g 回放兜底口径：优先级 --v0/--k-drag > 会话 sim_ballistics > trace meta.simfire.v0/k_drag > replay_v0/replay_k_drag；实弹标定来源 config/competition_live.yaml ballistics（v0=12.0,k_drag=0.0047718）"
+}

@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>重装机器人外参 · 3D 量取示意</title>
+<style>
+:root{
+  --bg:#070c16; --panel:#0d1524; --panel2:#111c30; --line:#1f2d44;
+  --txt:#dbe6f5; --mut:#8296b0;
+  --yellow:#facc15; --blue:#60a5fa; --orange:#fb923c; --pink:#f472b6; --green:#34d399;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--txt);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;}
+#app{display:flex;height:100vh;width:100vw;overflow:hidden}
+#stage{position:relative;flex:1;min-width:0;background:radial-gradient(circle at 50% 38%, #0e192c 0%, #070c16 72%)}
+canvas{width:100%;height:100%;display:block;cursor:grab;touch-action:none}
+canvas.dragging{cursor:grabbing}
+.hud{position:absolute;pointer-events:none;z-index:3}
+.hud.top-left{left:22px;top:16px}
+.top-left h1{margin:0;font-size:15px;font-weight:600;letter-spacing:.4px}
+.top-left p{margin:6px 0 0;font-size:12px;color:var(--mut)}
+.views{position:absolute;top:16px;right:18px;display:flex;gap:6px;flex-wrap:wrap;z-index:4}
+.views button{background:rgba(13,21,36,.86);border:1px solid var(--line);color:var(--mut);
+  font-size:12px;padding:6px 10px;border-radius:7px;cursor:pointer;font-family:inherit}
+.views button:hover{color:var(--txt)}
+.views button.on{color:#0b1220;background:#dbe6f5;border-color:#dbe6f5;font-weight:600}
+.views button.play{color:#1a1a1a;background:#fde68a;border-color:#fde68a;font-weight:600}
+.views button.play.on2{background:#fecaca;border-color:#fecaca;color:#3b0a0a}
+#animBar{position:absolute;left:50%;bottom:54px;transform:translateX(-50%);width:min(700px,calc(100% - 40px));
+  background:rgba(8,13,24,.94);border:1px solid #2a3d5a;border-radius:12px;padding:10px 14px 11px;
+  display:none;z-index:6;box-shadow:0 6px 24px rgba(0,0,0,.35)}
+.anim-head{display:flex;align-items:center;justify-content:space-between;gap:10px;
+  font-size:11px;color:var(--mut);margin-bottom:5px;letter-spacing:.2px}
+.anim-head b{color:#fde68a;font-size:12px;font-weight:600}
+#animText{font-size:13px;line-height:1.55;color:#e6eefb}
+.anim-progress{height:3px;background:#1b2a41;border-radius:2px;margin-top:9px;overflow:hidden}
+.anim-progress i{display:block;height:100%;width:0%;background:#fde68a;border-radius:2px}
+.legend{position:absolute;left:22px;bottom:16px;display:flex;gap:14px;flex-wrap:wrap;
+  font-size:12px;color:var(--mut);pointer-events:none;z-index:3}
+.legend span{white-space:nowrap}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px;vertical-align:middle}
+#readout{position:absolute;right:18px;bottom:16px;font-size:11px;color:#5f7694;
+  font-variant-numeric:tabular-nums;pointer-events:none;z-index:3}
+#panel{width:356px;flex:0 0 356px;background:var(--panel);border-left:1px solid var(--line);
+  overflow-y:auto;padding:20px 18px 28px}
+#panel header h2{margin:0;font-size:15px;font-weight:600}
+#panel header p{margin:6px 0 0;font-size:12px;color:var(--mut);line-height:1.55}
+.layers{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 16px}
+.layers label{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mut);
+  background:var(--panel2);border:1px solid var(--line);border-radius:7px;padding:5px 8px;cursor:pointer;user-select:none}
+.layers input{accent-color:#93c5fd;margin:0}
+.card{background:var(--panel2);border:1px solid var(--line);border-radius:12px;
+  padding:13px 14px 13px 16px;margin-bottom:12px;position:relative;overflow:hidden}
+.card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--c)}
+.card h3{margin:0 0 4px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:7px}
+.card h3 i{width:9px;height:9px;border-radius:2px;background:var(--c);display:inline-block;flex:none}
+.formula{font-family:"SFMono-Regular",Consolas,"Liberation Mono",monospace;font-size:12px;
+  color:#a9c3e4;background:#0a1322;border:1px solid #18263c;border-radius:6px;padding:5px 8px;margin:8px 0 10px;overflow-wrap:anywhere}
+dl{margin:0;display:flex;flex-direction:column;gap:7px}
+dl div{display:grid;grid-template-columns:54px 1fr;gap:8px;font-size:12px;line-height:1.58}
+dt{color:var(--mut);font-weight:500}
+dd{margin:0;color:#c7d7ec}
+b{color:#f1f6ff;font-weight:600}
+.card.c1{--c:var(--yellow)} .card.c2{--c:var(--pink)} .card.c3{--c:var(--orange)}
+.note{font-size:11px;color:#6e83a0;line-height:1.65;margin:14px 2px 0}
+@media(max-width:900px){
+  #app{flex-direction:column}
+  #stage{height:56vh;flex:none}
+  #panel{width:auto;flex:1;border-left:none;border-top:1px solid var(--line)}
+  .legend{display:none}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <main id="stage">
+    <canvas id="cv"></canvas>
+    <div class="hud top-left">
+      <h1>重装机器人外参 · 3D 量取示意</h1>
+      <p>拖动旋转 · 滚轮缩放 · 点「▶ 测量动画」看尺子逐段量取</p>
+    </div>
+    <div class="views" id="views">
+      <button id="playBtn" class="play" type="button">▶ 测量动画</button>
+      <button data-preset="iso" class="on">模型特写</button>
+      <button data-preset="side">侧视</button>
+      <button data-preset="top">俯视</button>
+      <button data-preset="front">前视</button>
+      <button data-preset="full">3 m 全景</button>
+    </div>
+    <div class="legend">
+      <span><i style="background:#facc15"></i>固定平移 t / m</span>
+      <span><i style="background:#60a5fa"></i>相机 / 光轴</span>
+      <span><i style="background:#fb923c"></i>炮管 / 炮口 / 弹道</span>
+      <span><i style="background:#f472b6"></i>固定角 by / bp</span>
+      <span><i style="background:#34d399"></i>云台原点 G</span>
+    </div>
+    <div id="animBar">
+      <div class="anim-head"><b>尺子测量动画</b><span>步骤 <span id="animIdx">1 / 4</span></span></div>
+      <div id="animText"></div>
+      <div class="anim-progress"><i id="animProgress"></i></div>
+    </div>
+    <div id="readout"></div>
+  </main>
+
+  <aside id="panel">
+    <header>
+      <h2>外参量取说明</h2>
+      <p>模型为结构示意（非比例/非实测尺寸）。角度为看清做了放大；到实机请按标定指南测量并回写 yaml。</p>
+      <p style="margin-top:6px;color:#cbd5e1">画布右上角点 <b style="color:#fde68a">▶ 测量动画</b>：尺子会自动依次量出 t → by/bp → m → Δh 四处，每步都标出起点和终点。</p>
+    </header>
+
+    <div class="layers">
+      <label><input type="checkbox" id="l-axes" checked><span>① R, t 坐标</span></label>
+      <label><input type="checkbox" id="l-bore" checked><span>② by, bp</span></label>
+      <label><input type="checkbox" id="l-ballistic" checked><span>③ 炮口 + 弹道</span></label>
+      <label><input type="checkbox" id="l-labels" checked><span>文字标注</span></label>
+    </div>
+
+    <section class="card c1">
+      <h3><i></i>① 相机 → 云台：R, t</h3>
+      <div class="formula">p_g = R · p_cam + t</div>
+      <dl>
+        <div><dt>起点</dt><dd><b>G</b>：yaw 轴（竖直）与 pitch 轴（水平）的交点，云台坐标原点</dd></div>
+        <div><dt>终点</dt><dd><b>C</b>：相机镜头光心（镜头前端中心）</dd></div>
+        <div><dt>t</dt><dd><b>G → C</b> 的有向位移（米），在云台系 x<sub>g</sub> 前 / y<sub>g</sub> 左 / z<sub>g</sub> 上 中分解；图中为模板值 <b>(0.10, 0, 0)</b>，重装必须重测</dd></div>
+        <div><dt>R</dt><dd>相机三轴（x<sub>c</sub> 右、y<sub>c</sub> 下、z<sub>c</sub> 光轴）相对云台三轴的旋转，行主序 9 个数；当前为 <code>z_c→+x_g、x_c→−y_g、y_c→−z_g</code></dd></div>
+      </dl>
+    </section>
+
+    <section class="card c2">
+      <h3><i></i>② boresight：by, bp</h3>
+      <dl>
+        <div><dt>量什么</dt><dd><b>过 C 的光轴</b> 与 <b>过 M 的炮轴</b> 的夹角（只看方向，与两点位置无关）</dd></div>
+        <div><dt>bp</dt><dd>竖直面内：过 M 作一条平行于光轴的参考线，参考线与炮轴的夹角</dd></div>
+        <div><dt>by</dt><dd>水平面内：光轴与炮轴两条射线在俯视图中的夹角</dd></div>
+        <div><dt>参考</dt><dd>相机算不出：需要同轴激光/远端机械基准或实弹落点，多姿态取平均；图中角度放大到 8°，仅示意</dd></div>
+      </dl>
+    </section>
+
+    <section class="card c3">
+      <h3><i></i>③ 炮口偏移 + 弹道</h3>
+      <dl>
+        <div><dt>m</dt><dd><b>G → M</b>（炮口前端中心）的位移向量（米）；和 t 同类，但端点是炮口。图中示例 (0.30, 0, −0.07)（模型示意）</dd></div>
+        <div><dt>Δh</dt><dd>炮轴延长线在距离 D 处与弹着点的高度差（mm，向下为正），随 D 增大；图中按 v<sub>0</sub>=16 m/s 简化算得 D=3 m 约 140 mm</dd></div>
+        <div><dt>提醒</dt><dd>距离相关的 mm 落点偏移独立补偿，<b>不要并入 by/bp</b>（固定角偏置换距离就会重新偏）</dd></div>
+      </dl>
+    </section>
+
+    <p class="note">
+      三类不要混：R,t 回答“相机看到的点怎么变到云台系”；by,bp 回答“光轴偏炮轴多少度”；m 与 Δh 回答“弹从哪里出、落点低多少 mm”。改动相机安装只影响 R,t；改动炮管安装影响 by,bp 与 m；更换弹速/弹种影响 Δh。
+    </p>
+  </aside>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+/* ---------- vector helpers ---------- */
+const V = {
+  add:(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],
+  sub:(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],
+  mul:(a,s)=>[a[0]*s,a[1]*s,a[2]*s],
+  dot:(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],
+  cross:(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],
+  len:a=>Math.hypot(a[0],a[1],a[2]),
+  norm:a=>{const l=Math.hypot(a[0],a[1],a[2])||1;return [a[0]/l,a[1]/l,a[2]/l];}
+};
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const DEG=Math.PI/180;
+
+function dirFromAzEl(azDeg, elDeg){
+  const a=azDeg*DEG, e=elDeg*DEG;
+  return [Math.cos(e)*Math.cos(a), Math.cos(e)*Math.sin(a), Math.sin(e)];
+}
+
+/* ---------- key points (meters, x forward / y left / z up) ---------- */
+const G_PT=[0,0,0.52];
+const C_PT=[0.10,0,0.52];
+const M_PT=[0.30,0,0.45];
+const BY_VIS=8, BP_VIS=8;
+const U_BAR=[1,0,0];
+const U_OPT=dirFromAzEl(-BY_VIS,-BP_VIS);
+const BALL_V0=16.0, BALL_G=9.81, TARGET_X=3.0;
+
+/* ---------- colors ---------- */
+const C_YELLOW='#facc15', C_BLUE='#60a5fa', C_ORANGE='#fb923c', C_PINK='#f472b6', C_GREEN='#34d399', C_GRAY='#cbd5e1';
+
+/* ---------- canvas setup ---------- */
+const cv=document.getElementById('cv');
+const ctx=cv.getContext('2d');
+let W=1,H=1,DPR=1;
+function resize(){
+  const r=cv.getBoundingClientRect();
+  W=Math.max(1,r.width); H=Math.max(1,r.height);
+  DPR=Math.min(window.devicePixelRatio||1,2);
+  cv.width=Math.round(W*DPR); cv.height=Math.round(H*DPR);
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+}
+window.addEventListener('resize',resize);
+if(window.ResizeObserver){ new ResizeObserver(resize).observe(document.getElementById('stage')); }
+
+/* ---------- camera state ---------- */
+const state={az:-58*DEG, el:22*DEG, dist:1.72, target:[0.10,0,0.34], fov:30*DEG};
+const goal={az:state.az, el:state.el, dist:state.dist, target:state.target.slice()};
+const layers={axes:true, bore:true, ballistic:true, labels:true};
+const anim={active:false, t0:0, step:-1, local:0};
+
+function setPreset(name, instant){
+  if(!name) return;
+  const P={
+    iso:{az:-58,el:22,dist:1.72,target:[0.10,0,0.34]},
+    side:{az:-90,el:4,dist:1.72,target:[0.12,0,0.34]},
+    top:{az:-90,el:87,dist:1.45,target:[0.12,0,0.40]},
+    front:{az:-10,el:10,dist:1.42,target:[0.10,0,0.38]},
+    full:{az:-78,el:14,dist:5.35,target:[1.45,0,0.42]},
+    ball:{az:-58,el:9,dist:1.05,target:[2.99,0,0.40]}
+  }[name];
+  if(!P) return;
+  goal.az=P.az*DEG; goal.el=P.el*DEG; goal.dist=P.dist; goal.target=P.target.slice();
+  if(instant){ state.az=goal.az; state.el=goal.el; state.dist=goal.dist; state.target=goal.target.slice(); }
+  document.querySelectorAll('#views button[data-preset]').forEach(b=>b.classList.toggle('on',b.dataset.preset===name));
+}
+
+/* ---------- mesh model ---------- */
+const faces=[];
+const rgb=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
+function addFace(pts, n, hex, alpha){
+  faces.push({pts:pts, n:V.norm(n), rgb:rgb(hex), alpha:(alpha===undefined?1:alpha)});
+}
+function addBox(c,s,hex){
+  const cx=c[0],cy=c[1],cz=c[2], hx=s[0]/2,hy=s[1]/2,hz=s[2]/2;
+  const p000=[cx-hx,cy-hy,cz-hz], p100=[cx+hx,cy-hy,cz-hz];
+  const p010=[cx-hx,cy+hy,cz-hz], p110=[cx+hx,cy+hy,cz-hz];
+  const p001=[cx-hx,cy-hy,cz+hz], p101=[cx+hx,cy-hy,cz+hz];
+  const p011=[cx-hx,cy+hy,cz+hz], p111=[cx+hx,cy+hy,cz+hz];
+  addFace([p100,p110,p111,p101],[1,0,0],hex);
+  addFace([p000,p001,p011,p010],[-1,0,0],hex);
+  addFace([p010,p011,p111,p110],[0,1,0],hex);
+  addFace([p000,p100,p101,p001],[0,-1,0],hex);
+  addFace([p001,p101,p111,p011],[0,0,1],hex);
+  addFace([p000,p010,p110,p100],[0,0,-1],hex);
+}
+function addPrism(c, r, depth, axis, hex, N){
+  N=N||18;
+  const half=[0,0,0]; half[axis==='x'?0:axis==='y'?1:2]=depth/2;
+  const c0=V.sub(c,half), c1=V.add(c,half);
+  function ring(ctr){
+    const out=[];
+    for(let i=0;i<N;i++){
+      const a=2*Math.PI*i/N, p=ctr.slice();
+      if(axis==='x'){ p[1]+=r*Math.cos(a); p[2]+=r*Math.sin(a); }
+      else if(axis==='y'){ p[0]+=r*Math.cos(a); p[2]+=r*Math.sin(a); }
+      else { p[0]+=r*Math.cos(a); p[1]+=r*Math.sin(a); }
+      out.push(p);
+    }
+    return out;
+  }
+  const r0=ring(c0), r1=ring(c1);
+  for(let i=0;i<N;i++){
+    const j=(i+1)%N, mid=(i+0.5)*2*Math.PI/N;
+    let n;
+    if(axis==='x') n=[0,Math.cos(mid),Math.sin(mid)];
+    else if(axis==='y') n=[Math.cos(mid),0,Math.sin(mid)];
+    else n=[Math.cos(mid),Math.sin(mid),0];
+    addFace([r0[i],r0[j],r1[j],r1[i]], n, hex);
+  }
+  const ax=axis==='x'?[1,0,0]:axis==='y'?[0,1,0]:[0,0,1];
+  addFace(r0.slice().reverse(), V.mul(ax,-1), hex);
+  addFace(r1, ax, hex);
+}
+
+function buildModel(){
+  // 4 wheels + hubs
+  [[-1,-1],[-1,1],[1,-1],[1,1]].forEach(function(s){
+    const cx=s[0]*0.17, cy=s[1]*0.235;
+    addPrism([cx,cy,0.10],0.10,0.065,'y','#1f2937',20);
+    addPrism([cx,cy,0.10],0.046,0.072,'y','#64748b',14);
+    addPrism([cx,cy,0.10],0.018,0.076,'y','#94a3b8',10);
+  });
+  // chassis + armor plates + deck
+  addBox([0,0,0.205],[0.46,0.38,0.15],'#334155');
+  addBox([0.238,0,0.205],[0.024,0.34,0.115],'#2b4c7e');
+  addBox([-0.238,0,0.205],[0.024,0.34,0.115],'#2b4c7e');
+  addBox([0,0.20,0.205],[0.30,0.02,0.10],'#2b4c7e');
+  addBox([0,-0.20,0.205],[0.30,0.02,0.10],'#2b4c7e');
+  addBox([0,0,0.288],[0.34,0.32,0.025],'#475569');
+  // yaw pedestal + ring
+  addPrism([0,0,0.345],0.078,0.09,'z','#475569',20);
+  addPrism([0,0,0.405],0.105,0.025,'z','#64748b',24);
+  // pitch fork
+  addBox([0,0.085,0.465],[0.06,0.025,0.10],'#475569');
+  addBox([0,-0.085,0.465],[0.06,0.025,0.10],'#475569');
+  addBox([-0.02,0,0.515],[0.025,0.17,0.03],'#475569');
+  // barrel
+  addBox([0.005,0,0.462],[0.05,0.07,0.045],'#475569');
+  addPrism([0.175,0,0.45],0.021,0.25,'x','#94a3b8',18);
+  addPrism([0.305,0,0.45],0.027,0.022,'x','#475569',18);
+  // camera body + lens + glass
+  addBox([0.0725,0,0.52],[0.055,0.078,0.062],'#cbd5e1');
+  addPrism([0.109,0,0.52],0.027,0.018,'x','#1e293b',20);
+  addPrism([0.119,0,0.52],0.0205,0.004,'x','#60a5fa',20);
+  addBox([0.0725,0,0.484],[0.035,0.055,0.016],'#475569');
+  // target plate at 3 m (支架侧移，让出落点下坠的量取区域)
+  addBox([3.0,0,0.52],[0.006,0.1338,0.0521],'#2563eb');
+  addBox([3.0,0.36,0.26],[0.028,0.028,0.44],'#1e293b');
+  addBox([3.0,0.19,0.487],[0.018,0.36,0.018],'#1e293b');
+  addBox([3.0,0.36,0.03],[0.16,0.16,0.03],'#111827');
+}
+buildModel();
+
+/* ---------- projection ---------- */
+let cam=null;
+function updateCam(){
+  const eye=V.add(state.target, V.mul(dirFromAzEl(state.az/DEG, state.el/DEG), state.dist));
+  const fw=V.norm(V.sub(state.target, eye));
+  let right=V.cross(fw,[0,0,1]);
+  if(V.len(right)<1e-5) right=[1,0,0];
+  right=V.norm(right);
+  const up=V.cross(right,fw);
+  const f=(H/2)/Math.tan(state.fov/2);
+  cam={eye:eye, fw:fw, right:right, up:up, f:f};
+}
+function projPoint(p){
+  const d=V.sub(p,cam.eye);
+  const z=V.dot(d,cam.fw);
+  if(z<0.04) return null;
+  const x=V.dot(d,cam.right), y=V.dot(d,cam.up);
+  return [W/2 + x*cam.f/z, H/2 - y*cam.f/z, z];
+}
+
+/* ---------- drawing primitives ---------- */
+function hexA(hex,a){
+  const h=hex.replace('#','');
+  return 'rgba('+parseInt(h.slice(0,2),16)+','+parseInt(h.slice(2,4),16)+','+parseInt(h.slice(4,6),16)+','+a+')';
+}
+function roundRect(c,x,y,w,h,r){
+  c.beginPath();
+  c.moveTo(x+r,y); c.lineTo(x+w-r,y); c.quadraticCurveTo(x+w,y,x+w,y+r);
+  c.lineTo(x+w,y+h-r); c.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+  c.lineTo(x+r,y+h); c.quadraticCurveTo(x,y+h,x,y+h-r);
+  c.lineTo(x,y+r); c.quadraticCurveTo(x,y,x+r,y); c.closePath();
+}
+function seg(a,b,color,width,dash,alpha){
+  const pa=projPoint(a), pb=projPoint(b);
+  if(!pa||!pb) return;
+  ctx.save(); ctx.globalAlpha=(alpha===undefined?1:alpha);
+  ctx.strokeStyle=color; ctx.lineWidth=width||1.5; ctx.lineCap='round';
+  if(dash) ctx.setLineDash(dash);
+  ctx.beginPath(); ctx.moveTo(pa[0],pa[1]); ctx.lineTo(pb[0],pb[1]); ctx.stroke();
+  ctx.restore();
+}
+function polyline(pts,color,width,dash){
+  let started=false;
+  ctx.save(); ctx.strokeStyle=color; ctx.lineWidth=width||1.6; ctx.lineJoin='round'; ctx.lineCap='round';
+  if(dash) ctx.setLineDash(dash);
+  ctx.beginPath();
+  for(let i=0;i<pts.length;i++){
+    const q=projPoint(pts[i]); if(!q){ started=false; continue; }
+    if(!started){ ctx.moveTo(q[0],q[1]); started=true; } else ctx.lineTo(q[0],q[1]);
+  }
+  ctx.stroke(); ctx.restore();
+}
+function arrow(a,b,color,width,head){
+  head=head||7;
+  const pa=projPoint(a), pb=projPoint(b);
+  if(!pa||!pb) return;
+  seg(a,b,color,width);
+  const ang=Math.atan2(pb[1]-pa[1],pb[0]-pa[0]);
+  if(Math.hypot(pb[0]-pa[0],pb[1]-pa[1])<head*1.3) return;
+  ctx.save(); ctx.fillStyle=color; ctx.beginPath();
+  ctx.moveTo(pb[0],pb[1]);
+  ctx.lineTo(pb[0]-head*Math.cos(ang-0.4), pb[1]-head*Math.sin(ang-0.4));
+  ctx.lineTo(pb[0]-head*Math.cos(ang+0.4), pb[1]-head*Math.sin(ang+0.4));
+  ctx.closePath(); ctx.fill(); ctx.restore();
+}
+function marker(p,color,r){
+  r=r||4;
+  const q=projPoint(p); if(!q) return;
+  ctx.save();
+  ctx.beginPath(); ctx.arc(q[0],q[1],r+2.4,0,Math.PI*2); ctx.fillStyle='rgba(6,11,20,0.9)'; ctx.fill();
+  ctx.beginPath(); ctx.arc(q[0],q[1],r,0,Math.PI*2); ctx.fillStyle=color; ctx.fill();
+  ctx.strokeStyle='rgba(255,255,255,0.9)'; ctx.lineWidth=1.2; ctx.stroke();
+  ctx.restore();
+}
+function tagAt(p3, text, color, dx, dy, opts){
+  opts=opts||{};
+  const q=projPoint(p3);
+  if(!q) return;
+  if(q[0]<-60||q[0]>W+60||q[1]<-60||q[1]>H+60) return;
+  const size=opts.size||12, dot=(opts.dot!==false);
+  ctx.save();
+  ctx.font=size+'px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif';
+  ctx.textBaseline='middle'; ctx.textAlign='left';
+  const tw=ctx.measureText(text).width;
+  const padX=8, h=23, w=tw+padX*2+(dot?11:0);
+  let cx=q[0]+dx, cy=q[1]+dy;
+  cx=clamp(cx, w/2+8, W-w/2-8);
+  cy=clamp(cy, h/2+8, H-h/2-8);
+  // leader
+  ctx.strokeStyle=hexA(color,0.5); ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(q[0],q[1]); ctx.lineTo(cx,cy); ctx.stroke();
+  // pill
+  roundRect(ctx,cx-w/2,cy-h/2,w,h,6);
+  ctx.fillStyle='rgba(7,12,23,0.9)'; ctx.fill();
+  ctx.strokeStyle=hexA(color,0.55); ctx.lineWidth=1; ctx.stroke();
+  let tx=cx-w/2+padX;
+  if(dot){ ctx.beginPath(); ctx.arc(tx+2.5,cy,3,0,Math.PI*2); ctx.fillStyle=color; ctx.fill(); tx+=11; }
+  ctx.fillStyle='#e2ecfa'; ctx.fillText(text,tx,cy+0.5);
+  ctx.restore();
+}
+
+function callout(p3, text, color, dx, dy, opts){
+  if(!layers.labels || anim.active) return;
+  tagAt(p3, text, color, dx, dy, opts);
+}
+
+function tinyLabel(p3, text, dx, dy, color){
+  if(!layers.labels || anim.active) return;
+  const q=projPoint(p3); if(!q) return;
+  const x=q[0]+dx, y=q[1]+dy;
+  ctx.save();
+  ctx.font='11px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif';
+  ctx.textAlign='left'; ctx.textBaseline='middle';
+  ctx.lineJoin='round'; ctx.lineWidth=3; ctx.strokeStyle='rgba(6,11,20,0.88)';
+  ctx.strokeText(text,x,y);
+  ctx.fillStyle=color; ctx.fillText(text,x,y);
+  ctx.restore();
+}
+
+/* ---------- ground grid ---------- */
+function drawGrid(){
+  const x0=-0.75, x1=3.25, y0=-1.25, y1=1.25, step=0.25;
+  for(let x=x0;x<=x1+1e-6;x+=step){
+    const major=Math.abs(x-Math.round(x))<1e-6;
+    seg([x,y0,0],[x,y1,0], major?'rgba(148,163,184,0.16)':'rgba(148,163,184,0.07)', 1);
+  }
+  for(let y=y0;y<=y1+1e-6;y+=step){
+    const major=Math.abs(y-Math.round(y))<1e-6;
+    seg([x0,y,0],[x1,y,0], major?'rgba(148,163,184,0.16)':'rgba(148,163,184,0.07)', 1);
+  }
+}
+
+/* ---------- overlays ---------- */
+function drawOverlays(){
+  const closeup = state.dist < 2.4;
+  const animation = anim.active;
+  const light=V.norm([0.45,-0.5,0.75]);
+
+  if(layers.axes){
+    // gimbal axes
+    const axLen=0.115;
+    arrow(G_PT, V.add(G_PT,[axLen,0,0]), 'rgba(226,232,240,0.9)', 1.3, 6);
+    arrow(G_PT, V.add(G_PT,[0,axLen,0]), 'rgba(226,232,240,0.9)', 1.3, 6);
+    arrow(G_PT, V.add(G_PT,[0,0,axLen]), 'rgba(226,232,240,0.9)', 1.3, 6);
+    if(closeup){
+      tinyLabel(V.add(G_PT,[axLen,0,0]), 'x_g 前', 8, 12, C_GRAY);
+      tinyLabel(V.add(G_PT,[0,axLen,0]), 'y_g 左', 8, -10, C_GRAY);
+      tinyLabel(V.add(G_PT,[0,0,axLen]), 'z_g 上', 8, -10, C_GRAY);
+    }
+    // t = G -> C
+    if(!animation) arrow(G_PT, C_PT, C_YELLOW, 2.2, 8);
+    marker(G_PT, C_GREEN, 4.5);
+    marker(C_PT, C_BLUE, 4.5);
+    if(closeup){
+      callout(V.mul(V.add(G_PT,C_PT),0.5), 't：G → C（光心）· 0.10 m（示例）', C_YELLOW, -6, -68);
+      callout(G_PT, 'G：yaw 轴 ∩ pitch 轴（原点）', C_GREEN, -98, 58);
+      callout(C_PT, 'C 光心', C_BLUE, 26, -26);
+    }
+    // camera axes
+    const rc=V.norm(V.cross(U_OPT,[0,0,1]));
+    const dc=V.cross(U_OPT,rc);
+    arrow(C_PT, V.add(C_PT,V.mul(rc,0.085)), C_BLUE, 1.4, 6);
+    arrow(C_PT, V.add(C_PT,V.mul(dc,0.085)), C_BLUE, 1.4, 6);
+    arrow(C_PT, V.add(C_PT,V.mul(U_OPT,0.115)), C_BLUE, 1.6, 6);
+    if(closeup){
+      tinyLabel(V.add(C_PT,V.mul(rc,0.085)), 'x_c 右', 8, 10, C_BLUE);
+      tinyLabel(V.add(C_PT,V.mul(dc,0.085)), 'y_c 下', 8, 12, C_BLUE);
+      tinyLabel(V.add(C_PT,V.mul(U_OPT,0.115)), 'z_c 光轴', 10, -8, C_BLUE);
+    }
+  }
+
+  if(layers.bore){
+    // rays
+    arrow(C_PT, V.add(C_PT,V.mul(U_OPT,0.62)), C_BLUE, 2.2, 8);
+    arrow(M_PT, V.add(M_PT,V.mul(U_BAR,0.62)), C_ORANGE, 2.4, 8);
+    marker(M_PT, C_ORANGE, 4.5);
+    // reference parallel to optical axis through M
+    seg(M_PT, V.add(M_PT,V.mul(U_OPT,0.34)), C_BLUE, 1.2, [4,4], 0.85);
+    // bp arc (vertical plane)
+    const uoptV=V.norm([U_OPT[0],0,U_OPT[2]]);
+    const rBp=0.17, arcBp=[];
+    for(let i=0;i<=24;i++){
+      const d=V.norm(V.add(V.mul(uoptV,1-i/24), V.mul(U_BAR,i/24)));
+      arcBp.push(V.add(M_PT,V.mul(d,rBp)));
+    }
+    if(!animation) polyline(arcBp, C_PINK, 1.8);
+    // by arc (horizontal plane)
+    const uoptH=V.norm([U_OPT[0],U_OPT[1],0]);
+    const rBy=0.26, arcBy=[];
+    for(let i=0;i<=24;i++){
+      const d=V.norm(V.add(V.mul(uoptH,1-i/24), V.mul(U_BAR,i/24)));
+      arcBy.push(V.add(M_PT,V.mul(d,rBy)));
+    }
+    if(!animation) polyline(arcBy, C_PINK, 1.8);
+
+    if(closeup){
+      callout(V.add(C_PT,V.mul(U_OPT,0.50)), '光轴方向（z_c）', C_BLUE, 28, 64);
+      callout(V.add(M_PT,V.mul(U_BAR,0.38)), '炮轴方向（炮管）', C_ORANGE, -58, -58);
+    }
+    if(!layers.ballistic) callout(M_PT, 'M 炮口', C_ORANGE, 30, 16);
+    if(closeup){
+      callout(arcBp[12], 'bp：竖直面夹角（放大 8°）', C_PINK, 58, -50);
+      callout(arcBy[12], 'by：水平面夹角（放大 8°）', C_PINK, 52, 28);
+    }
+  }
+
+  if(layers.ballistic){
+    // muzzle offset G -> M
+    if(!animation) arrow(G_PT, M_PT, C_YELLOW, 2.0, 8);
+    marker(M_PT, C_ORANGE, 4.5);
+    // target plate outline
+    const hw=0.0669, hh=0.02605, tx=TARGET_X;
+    const plate=[[tx-0.004,-hw,0.52-hh],[tx-0.004,hw,0.52-hh],[tx-0.004,hw,0.52+hh],[tx-0.004,-hw,0.52+hh]].map(projPoint);
+    if(plate.every(function(p){return !!p;})){
+      ctx.save(); ctx.strokeStyle='#93c5fd'; ctx.lineWidth=1.3; ctx.beginPath();
+      ctx.moveTo(plate[0][0],plate[0][1]);
+      for(let i=1;i<4;i++) ctx.lineTo(plate[i][0],plate[i][1]);
+      ctx.closePath(); ctx.stroke(); ctx.restore();
+    }
+    // trajectory (gravity only, simplified)
+    const T=(tx-M_PT[0])/BALL_V0, traj=[];
+    for(let i=0;i<=40;i++){
+      const tau=T*i/40;
+      traj.push([M_PT[0]+BALL_V0*tau, 0, M_PT[2]-0.5*BALL_G*tau*tau]);
+    }
+    polyline(traj, '#fb923c', 2.0, [7,4]);
+    const B=traj[traj.length-1];
+    marker(B, C_ORANGE, 4.2);
+    // vertical drop vs barrel extension
+    const A=[tx,0,M_PT[2]];
+    if(!animation){
+      seg(A, B, C_ORANGE, 1.6, [4,3]);
+      seg(V.add(A,[0,-0.02,0]), V.add(A,[0,0.02,0]), C_ORANGE, 1.6);
+      seg(V.add(B,[0,-0.02,0]), V.add(B,[0,0.02,0]), C_ORANGE, 1.6);
+    }
+    // numeric label
+    const dropMM=Math.round(0.5*BALL_G*T*T*1000);
+    if(closeup){
+      callout(V.mul(V.add(G_PT,M_PT),0.60), 'm：G → M（炮口偏移）', C_YELLOW, -172, 132);
+      callout(M_PT, 'M 炮口', C_ORANGE, 30, 16);
+    } else {
+      callout([tx,0,0.52], '小装甲靶 · D = 3 m', '#93c5fd', -20, -42);
+      callout(V.mul(V.add(A,B),0.30), 'Δh(3 m) ≈ '+dropMM+' mm（相对炮轴延长线）', C_ORANGE, -36, 46);
+      callout(B, '落点 B（偏低）', C_ORANGE, 60, 34);
+    }
+  }
+
+  // hide unused variable warning (light not needed for flat overlays)
+  void light;
+}
+
+
+/* ---------- measurement animation ---------- */
+const STEPS=[
+  {key:'t', dur:4.6,
+   caption:'① 量 t：尺子从 G（yaw 轴 ∩ pitch 轴）拉到 C（相机镜头光心）—— 模板值 0.100 m，换重装必须重测'},
+  {key:'bybp', dur:5.2,
+   caption:'② 量 by / bp：比对“过 C 的光轴方向”和“过 M 的炮轴方向”的固定夹角（图中放大到 8°，实机常见 <1–3°）'},
+  {key:'m', dur:4.6,
+   caption:'③ 量炮口偏移 m：尺子从 G（云台原点）拉到 M（炮口前端中心）—— 0.308 m，分量 (0.30, 0, −0.07) m（模型示意）'},
+  {key:'dh', dur:6.8,
+   caption:'④ 量落点下坠 Δh：在 D = 3 m 处，从炮轴延长线 A 竖直向下量到落点 B —— 约 140 mm（按 v0=16 m/s 只算重力的简化值）'}
+];
+function smoothStep(x){ x=clamp(x,0,1); return x*x*(3-2*x); }
+
+function drawTape(a,b,frac,color,opt){
+  opt=opt||{};
+  const pa=projPoint(a), pb=projPoint(b);
+  if(!pa||!pb) return;
+  const f=clamp(frac,0,1);
+  // 全长引导虚线
+  ctx.save(); ctx.globalAlpha=0.30; ctx.setLineDash([5,5]); ctx.strokeStyle=color; ctx.lineWidth=1.2;
+  ctx.beginPath(); ctx.moveTo(pa[0],pa[1]); ctx.lineTo(pb[0],pb[1]); ctx.stroke(); ctx.restore();
+  // 尺身 + 刻度
+  const dx=pb[0]-pa[0], dy=pb[1]-pa[1];
+  const L=Math.hypot(dx,dy)||1, ux=dx/L, uy=dy/L, nx=-uy, ny=ux;
+  const hx=pa[0]+dx*f, hy=pa[1]+dy*f;
+  ctx.save(); ctx.strokeStyle=color; ctx.lineWidth=3; ctx.lineCap='round';
+  ctx.beginPath(); ctx.moveTo(pa[0],pa[1]); ctx.lineTo(hx,hy); ctx.stroke();
+  const N=opt.ticks||10;
+  for(let i=0;i<=N;i++){
+    const tf=i/N; if(tf>f+1e-6) break;
+    const px=pa[0]+dx*tf, py=pa[1]+dy*tf;
+    const major=(i%5===0||i===N);
+    const tl=major?11:6;
+    ctx.lineWidth=major?1.8:1.2;
+    ctx.beginPath(); ctx.moveTo(px+nx*tl,py+ny*tl); ctx.lineTo(px-nx*tl,py-ny*tl); ctx.stroke();
+  }
+  // 游标（可移动的卡尺头）
+  ctx.strokeStyle='#ffffff'; ctx.lineWidth=2.2;
+  ctx.beginPath(); ctx.moveTo(hx+nx*16,hy+ny*16); ctx.lineTo(hx-nx*16,hy-ny*16); ctx.stroke();
+  ctx.restore();
+  // 起点 / 终点标签
+  if(opt.startTag) tagAt(a, opt.startTag, color,
+      opt.startDx===undefined?-30:opt.startDx, opt.startDy===undefined?28:opt.startDy, {dot:true});
+  if(opt.endTag && f>0.55) tagAt(b, opt.endTag, color,
+      opt.endDx===undefined?24:opt.endDx, opt.endDy===undefined?-28:opt.endDy, {dot:true});
+  // 实时读数
+  if(f>0.03){
+    const val=(opt.max||1)*f;
+    const txt=opt.fmt?opt.fmt(val):val.toFixed(3);
+    const hp=V.add(a, V.mul(V.sub(b,a), f));
+    tagAt(hp, txt, color,
+      opt.readDx===undefined?-24:opt.readDx, opt.readDy===undefined?-38:opt.readDy, {dot:true});
+  }
+}
+
+function drawAngleSweep(center, dA, dB, radius, frac, color, text, dx, dy){
+  const end=clamp(frac,0,1);
+  const N=28, pts=[];
+  for(let i=0;i<=N;i++){
+    const f=end*i/N;
+    const d=V.norm(V.add(V.mul(dA,1-f), V.mul(dB,f)));
+    pts.push(V.add(center,V.mul(d,radius)));
+  }
+  const pc=projPoint(center);
+  const pp=pts.map(projPoint);
+  if(!pc) return;
+  let ok=true; for(let i=0;i<pp.length;i++){ if(!pp[i]){ ok=false; break; } }
+  if(!ok) return;
+  // 扇形淡色填充
+  ctx.save(); ctx.beginPath(); ctx.moveTo(pc[0],pc[1]);
+  for(let i=0;i<pp.length;i++) ctx.lineTo(pp[i][0],pp[i][1]);
+  ctx.closePath(); ctx.fillStyle=hexA(color,0.10); ctx.fill(); ctx.restore();
+  // 弧线 + 量角器刻度
+  ctx.save(); ctx.strokeStyle=color; ctx.lineWidth=2.4; ctx.lineJoin='round';
+  ctx.beginPath();
+  for(let i=0;i<pp.length;i++){ if(i===0) ctx.moveTo(pp[i][0],pp[i][1]); else ctx.lineTo(pp[i][0],pp[i][1]); }
+  ctx.stroke();
+  for(let k=0;k<=10;k++){
+    const f=k/10; if(f>end+1e-6) break;
+    const d=V.norm(V.add(V.mul(dA,1-f), V.mul(dB,f)));
+    seg(V.add(center,V.mul(d,radius)), V.add(center,V.mul(d,radius+0.018)), color, 1.2);
+  }
+  ctx.restore();
+  // 当前角边虚线
+  const dEnd=V.norm(V.add(V.mul(dA,1-end), V.mul(dB,end)));
+  seg(center, V.add(center,V.mul(dEnd,radius+0.02)), color, 1.4, [4,3], 0.85);
+  // 读数
+  const dMid=V.norm(V.add(dA,dB));
+  const anchor=V.add(center,V.mul(dMid,radius*0.72));
+  tagAt(anchor, text, color, dx, dy, {dot:true});
+}
+
+function drawAnimOverlay(){
+  if(!anim.active) return;
+  const st=STEPS[anim.step]; if(!st) return;
+  const key=st.key, t=anim.local;
+  if(key==='t'){
+    const e=smoothStep(clamp((t-0.25)/2.1,0,1));
+    drawTape(G_PT,C_PT,e,C_YELLOW,{
+      ticks:10, max:0.10,
+      fmt:function(v){ return 't = '+v.toFixed(3)+' m'; },
+      startTag:'起点 G（yaw 轴 ∩ pitch 轴）', startDx:-52, startDy:56,
+      endTag:'终点 C（相机镜头光心）', endDx:64, endDy:-74,
+      readDx:-16, readDy:-44
+    });
+  } else if(key==='bybp'){
+    const e=smoothStep(clamp((t-0.25)/2.3,0,1));
+    const uoptV=V.norm([U_OPT[0],0,U_OPT[2]]);
+    const uoptH=V.norm([U_OPT[0],U_OPT[1],0]);
+    drawAngleSweep(M_PT, uoptV, U_BAR, 0.17, e, C_PINK, 'bp = 8.0°（竖直面，放大）', 66, -50);
+    drawAngleSweep(M_PT, uoptH, U_BAR, 0.26, e, C_PINK, 'by = 8.0°（水平面，放大）', 62, 28);
+    tagAt(C_PT, '起点：过 C 的光轴方向', C_BLUE, -14, -44);
+    tagAt(M_PT, '起点：过 M 的炮轴方向', C_ORANGE, 26, 36);
+  } else if(key==='m'){
+    const e=smoothStep(clamp((t-0.25)/2.1,0,1));
+    const len=Math.hypot(M_PT[0]-G_PT[0], M_PT[1]-G_PT[1], M_PT[2]-G_PT[2]);
+    drawTape(G_PT,M_PT,e,C_YELLOW,{
+      ticks:10, max:len,
+      fmt:function(v){ return '|m| = '+v.toFixed(3)+' m'; },
+      startTag:'起点 G（云台原点）', startDx:-46, startDy:54,
+      endTag:'终点 M（炮口前端中心）', endDx:28, endDy:-36,
+      readDx:-10, readDy:46
+    });
+  } else if(key==='dh'){
+    const tx=TARGET_X;
+    const T=(tx-M_PT[0])/BALL_V0;
+    const A=[tx,0,M_PT[2]];
+    const B=[tx,0,M_PT[2]-0.5*BALL_G*T*T];
+    const drop=0.5*BALL_G*T*T;
+    const e=smoothStep(clamp((t-0.75)/2.2,0,1));
+    drawTape(A,B,e,C_ORANGE,{
+      ticks:10, max:drop,
+      fmt:function(v){ return 'Δh ≈ '+(v*1000).toFixed(0)+' mm'; },
+      startTag:'起点 A：炮轴延长线在 3 m 处', startDx:-186, startDy:-30,
+      endTag:'终点 B：弹着点', endDx:44, endDy:26,
+      readDx:-118, readDy:22
+    });
+    seg(M_PT, A, C_ORANGE, 1.4, [6,4], 0.75);
+    tagAt(V.mul(V.add(M_PT,A),0.55), '炮轴延长线（假设弹道不下坠）', C_ORANGE, -140, -18);
+    tagAt([tx,0,0.52], 'D = 3.00 m（从云台原点 G 量到靶板）', '#93c5fd', -28, -46);
+  }
+}
+
+function updateAnimState(now){
+  if(!anim.active) return;
+  const nowSec=now/1000;
+  const total=STEPS.reduce(function(a,x){ return a+x.dur; },0);
+  let t=(nowSec-anim.t0)%total; if(t<0) t+=total;
+  let acc=0, idx=0;
+  for(let i=0;i<STEPS.length;i++){
+    if(t<acc+STEPS[i].dur){ idx=i; break; }
+    acc+=STEPS[i].dur; idx=i;
+  }
+  const local=t-acc;
+  if(anim.step!==idx){
+    const prev=anim.step;
+    anim.step=idx;
+    const key=STEPS[idx].key;
+    // 切到靶点特写时直接就位，保证尺子量取一定在正确视野内
+    if(key==='dh') setPreset('ball', true);
+    else if(prev>=0 && STEPS[prev].key==='dh') setPreset('iso', true);
+    const txt=document.getElementById('animText');
+    if(txt) txt.textContent=STEPS[idx].caption;
+    const idxEl=document.getElementById('animIdx');
+    if(idxEl) idxEl.textContent=(idx+1)+' / '+STEPS.length;
+  }
+  anim.local=local;
+  const prog=document.getElementById('animProgress');
+  if(prog) prog.style.width=(100*local/STEPS[idx].dur).toFixed(1)+'%';
+}
+
+function syncLayerBoxes(){
+  ['axes','bore','ballistic','labels'].forEach(function(k){
+    const el=document.getElementById('l-'+k);
+    if(el) el.checked=!!layers[k];
+  });
+}
+function startAnim(){
+  layers.axes=layers.bore=layers.ballistic=layers.labels=true;
+  syncLayerBoxes();
+  anim.active=true; anim.step=-1; anim.local=0; anim.t0=performance.now()/1000;
+  setPreset('iso', true);
+  const btn=document.getElementById('playBtn');
+  if(btn){ btn.textContent='■ 停止动画'; btn.classList.add('on2'); }
+  const bar=document.getElementById('animBar');
+  if(bar) bar.style.display='block';
+  const txt=document.getElementById('animText');
+  if(txt) txt.textContent=STEPS[0].caption;
+  const idx=document.getElementById('animIdx');
+  if(idx) idx.textContent='1 / '+STEPS.length;
+}
+function stopAnim(){
+  if(!anim.active) return;
+  anim.active=false; anim.step=-1; anim.local=0;
+  const btn=document.getElementById('playBtn');
+  if(btn){ btn.textContent='▶ 测量动画'; btn.classList.remove('on2'); }
+  const bar=document.getElementById('animBar');
+  if(bar) bar.style.display='none';
+}
+
+/* ---------- render loop ---------- */
+function render(){
+  ctx.clearRect(0,0,W,H);
+  updateCam();
+  drawGrid();
+
+  // painter's algorithm for mesh faces
+  const list=[];
+  for(let i=0;i<faces.length;i++){
+    const f=faces[i];
+    // project all vertices
+    const pp=[];
+    let ok=true, depth=0;
+    for(let j=0;j<f.pts.length;j++){
+      const q=projPoint(f.pts[j]);
+      if(!q){ ok=false; break; }
+      pp.push(q); depth+=q[2];
+    }
+    if(!ok) continue;
+    list.push({f:f, pp:pp, d:depth/f.pts.length});
+  }
+  list.sort(function(a,b){ return b.d-a.d; });
+  const L=V.norm([0.45,-0.5,0.75]);
+  ctx.lineJoin='round';
+  for(let i=0;i<list.length;i++){
+    const it=list[i], f=it.f, pp=it.pp;
+    const br=0.5+0.5*Math.max(0,V.dot(f.n,L));
+    const r=Math.min(255,Math.round(f.rgb[0]*br));
+    const g=Math.min(255,Math.round(f.rgb[1]*br));
+    const b=Math.min(255,Math.round(f.rgb[2]*br));
+    ctx.beginPath();
+    ctx.moveTo(pp[0][0],pp[0][1]);
+    for(let j=1;j<pp.length;j++) ctx.lineTo(pp[j][0],pp[j][1]);
+    ctx.closePath();
+    ctx.fillStyle='rgb('+r+','+g+','+b+')';
+    ctx.fill();
+    ctx.strokeStyle='rgba(6,10,18,0.55)';
+    ctx.lineWidth=0.7;
+    ctx.stroke();
+  }
+  drawOverlays();
+  if(anim.active) drawAnimOverlay();
+}
+
+let last=performance.now();
+function tick(now){
+  const dt=Math.min(0.05,(now-last)/1000); last=now;
+  const k=1-Math.exp(-dt*12);
+  ['az','el','dist'].forEach(function(kk){
+    const d=goal[kk]-state[kk];
+    if(Math.abs(d)>1e-5) state[kk]+=d*k;
+  });
+  for(let i=0;i<3;i++){
+    const d=goal.target[i]-state.target[i];
+    if(Math.abs(d)>1e-5) state.target[i]+=d*k;
+  }
+  updateAnimState(now);
+  render();
+  const ro=document.getElementById('readout');
+  if(ro) ro.textContent='az '+Math.round(state.az/DEG)+'° · el '+Math.round(state.el/DEG)+'° · 视距 '+state.dist.toFixed(2)+' m · 1 m 网格';
+  requestAnimationFrame(tick);
+}
+
+/* ---------- input ---------- */
+let drag=null;
+cv.addEventListener('pointerdown',function(e){
+  drag={x:e.clientX, y:e.clientY, az:goal.az, el:goal.el};
+  cv.setPointerCapture(e.pointerId);
+  cv.classList.add('dragging');
+});
+cv.addEventListener('pointermove',function(e){
+  if(!drag) return;
+  const dx=e.clientX-drag.x, dy=e.clientY-drag.y;
+  goal.az=drag.az-dx*0.007;
+  goal.el=clamp(drag.el+dy*0.006, -0.10, 1.52);
+  state.az=goal.az; state.el=goal.el;
+  // 手动拖动后取消 preset 高亮
+  document.querySelectorAll('#views button[data-preset]').forEach(function(b){ b.classList.remove('on'); });
+});
+function endDrag(e){
+  if(!drag) return;
+  drag=null; cv.classList.remove('dragging');
+  try{ cv.releasePointerCapture(e.pointerId); }catch(err){}
+}
+cv.addEventListener('pointerup',endDrag);
+cv.addEventListener('pointercancel',endDrag);
+cv.addEventListener('wheel',function(e){
+  e.preventDefault();
+  goal.dist=clamp(goal.dist*Math.exp(e.deltaY*0.0011),0.55,6.2);
+},{passive:false});
+
+document.querySelectorAll('#views button[data-preset]').forEach(function(b){
+  b.addEventListener('click',function(){ stopAnim(); setPreset(b.dataset.preset,false); });
+});
+document.getElementById('playBtn').addEventListener('click',function(){
+  if(anim.active) stopAnim(); else startAnim();
+});
+document.getElementById('l-axes').addEventListener('change',function(e){ layers.axes=e.target.checked; });
+document.getElementById('l-bore').addEventListener('change',function(e){ layers.bore=e.target.checked; });
+document.getElementById('l-ballistic').addEventListener('change',function(e){ layers.ballistic=e.target.checked; });
+document.getElementById('l-labels').addEventListener('change',function(e){ layers.labels=e.target.checked; });
+
+resize();
+(function(){
+  let qv=null, qa=null, qt=null;
+  try{
+    const q=new URLSearchParams(location.search);
+    qv=q.get('view'); qa=q.get('anim'); qt=q.get('animt');
+  }catch(err){}
+  if(qv && ['iso','side','top','front','full','ball'].indexOf(qv)>=0){ setPreset(qv,true); }
+  else setPreset('iso', true);
+  if(qa==='1'){
+    startAnim();
+    if(qt){ const off=parseFloat(qt); if(isFinite(off) && off>0){ anim.t0-=off; anim.step=-1; } }
+  }
+})();
+requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

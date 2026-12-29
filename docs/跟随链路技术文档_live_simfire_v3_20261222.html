@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>重装自瞄跟随链路（live_simfire）技术文档 v3 · 2026-12-22</title>
+<style>
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:#e8edf4;color:#1e293b;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;font-size:15px;line-height:1.86;-webkit-font-smoothing:antialiased}
+  .page{max-width:1020px;margin:0 auto;background:#fff;padding:60px 72px 54px;box-shadow:0 12px 44px rgba(15,23,42,.10)}
+  @media (max-width:780px){.page{padding:26px 18px}}
+  .eyebrow{font-size:12px;letter-spacing:.16em;color:#2563eb;font-weight:700;text-transform:uppercase}
+  h1{font-size:34px;line-height:1.32;letter-spacing:.3px;margin:10px 0 8px;color:#0f172a}
+  .subtitle{font-size:14.5px;color:#64748b;margin:0 0 20px}
+  .meta-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:11px;margin:20px 0 8px}
+  .meta-grid > div{border:1px solid #e2e8f0;border-radius:10px;padding:9px 12px;background:#f8fafc}
+  .meta-grid span{display:block;font-size:11px;color:#94a3b8;letter-spacing:.03em}
+  .meta-grid b{display:block;font-size:13px;color:#0f172a;font-weight:600;margin-top:2px;line-height:1.5}
+  .toc{background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:12px 20px 14px;margin:26px 0 6px}
+  .toc h2{border:0;padding:0;margin:2px 0 4px;font-size:13px;color:#64748b;letter-spacing:.1em}
+  .toc ol{columns:2;column-gap:40px;margin:4px 0 0;padding-left:20px;font-size:13.3px;line-height:1.95}
+  .toc a{color:#334155;text-decoration:none;border-bottom:1px dotted #cbd5e1}
+  .toc a:hover{color:#2563eb;border-color:#2563eb}
+  h2{font-size:23px;margin:46px 0 14px;color:#0f172a;letter-spacing:.2px;display:flex;align-items:center;gap:10px}
+  h2 .no{flex:0 0 auto;display:inline-flex;width:32px;height:30px;align-items:center;justify-content:center;background:#1d4ed8;color:#fff;border-radius:8px;font-size:14px;font-weight:700}
+  h3{font-size:16.5px;margin:26px 0 8px;color:#0f172a;border-left:4px solid #bfdbfe;padding-left:10px;line-height:1.5}
+  p{margin:8px 0 12px}
+  ul,ol{margin:8px 0 14px;padding-left:24px}
+  li{margin:4px 0}
+  strong{color:#0f172a}
+  code{font-family:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;font-size:12.4px;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:4px;padding:1px 5px;color:#0f172a;word-break:break-word}
+  pre{background:#0f172a;color:#e2e8f0;border-radius:10px;padding:13px 17px;overflow-x:auto;font-size:12.6px;line-height:1.72;margin:10px 0 16px}
+  pre code{background:none;border:0;color:inherit;padding:0;font-size:inherit}
+  pre .cm{color:#94a3b8}
+  table{width:100%;border-collapse:collapse;margin:10px 0 18px;font-size:13.1px;line-height:1.62}
+  th,td{border:1px solid #e2e8f0;padding:7px 10px;vertical-align:top;text-align:left}
+  th{background:#f1f5f9;color:#0f172a;font-weight:600;white-space:nowrap}
+  tr:nth-child(even) td{background:#fafcff}
+  td code{font-size:11.8px}
+  .note,.warn,.ok,.danger{border-left:4px solid;border-radius:0 8px 8px 0;padding:10px 14px;margin:12px 0 16px;font-size:13.5px;line-height:1.76}
+  .note{background:#eff6ff;border-color:#3b82f6}
+  .warn{background:#fffbeb;border-color:#f59e0b}
+  .ok{background:#ecfdf5;border-color:#10b981}
+  .danger{background:#fef2f2;border-color:#ef4444}
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:13px;margin:18px 0 8px}
+  .kpi{border:1px solid #e2e8f0;border-radius:12px;padding:13px 16px;background:linear-gradient(180deg,#f8fafc,#fff)}
+  .kpi .v{font-size:26px;font-weight:700;color:#1d4ed8;letter-spacing:.4px;line-height:1.3}
+  .kpi .l{font-size:11.8px;color:#64748b;margin-top:1px;line-height:1.5}
+  figure.fig{margin:22px 0 26px;padding:0}
+  figure.fig img{width:100%;display:block;border:1px solid #e2e8f0;border-radius:10px;background:#fff}
+  figcaption{font-size:12.8px;color:#64748b;margin-top:8px;line-height:1.7}
+  figcaption b{color:#1d4ed8}
+  figure.arch{margin:16px 0 8px;border:1px solid #e2e8f0;border-radius:12px;padding:12px 10px 6px;background:#fcfdff}
+  figcaption.archcap{font-size:12.8px;color:#64748b;margin:4px 6px 4px;line-height:1.7}
+  .formula{background:#f8fafc;border:1px dashed #cbd5e1;border-radius:8px;padding:9px 14px;font-family:"SFMono-Regular",Consolas,Menlo,monospace;font-size:12.6px;color:#0f172a;line-height:1.85;margin:8px 0 14px;overflow-x:auto}
+  .small{font-size:12.4px;color:#64748b}
+  .tag{display:inline-block;font-size:11.2px;padding:0 8px;border-radius:999px;background:#e0e7ff;color:#3730a3;border:1px solid #c7d2fe;margin-right:5px;line-height:1.7}
+  .tag.good{background:#dcfce7;color:#166534;border-color:#86efac}
+  .tag.bad{background:#fee2e2;color:#991b1b;border-color:#fca5a5}
+  .tag.mid{background:#fef3c7;color:#92400e;border-color:#fcd34d}
+  footer{margin-top:46px;padding-top:14px;border-top:1px solid #e2e8f0;font-size:12.2px;color:#94a3b8;line-height:1.85}
+  hr{border:0;border-top:1px solid #e2e8f0;margin:26px 0}
+  @media print{
+    body{background:#fff}
+    .page{box-shadow:none;padding:18px 6px;max-width:none}
+    h2{page-break-after:avoid}
+    figure,table,.pre{page-break-inside:avoid}
+    .toc{page-break-inside:avoid}
+  }
+</style>
+</head>
+<body>
+<main class="page">
+
+<header class="cover">
+  <div class="eyebrow">Technical Document · Auto-Aim Follow Link · v3</div>
+  <h1>重装自瞄跟随链路（live_simfire）技术文档</h1>
+  <p class="subtitle">当前跟随代码说明 · 真机数据图 · 全链路运行手册　｜　代码基线：<code>deploy/autoaim_competition</code>（工作区改动，未提交 git）　｜　数据日期：2026-12-22</p>
+  <div class="meta-grid">
+    <div><span>适用任务</span><b>联盟赛重装 42 mm 装甲板自瞄（3–4 m 靶位）</b></div>
+    <div><span>控制对象</span><b>C 板固件 Astra v1.3 · 协议 v13 · 云台 yaw/pitch</b></div>
+    <div><span>上位机</span><b>Bruce（Ubuntu · RTX 4060 Laptop · CUDA EP）</b></div>
+    <div><span>安全边界</span><b>恒 fire=False（follow 脚本绝不发实弹）</b></div>
+  </div>
+</header>
+
+<nav class="toc">
+  <h2>目录</h2>
+  <ol>
+    <li><a href="#s1">摘要与当前状态</a></li>
+    <li><a href="#s2">系统架构与数据流</a></li>
+    <li><a href="#s3">运行环境与部署</a></li>
+    <li><a href="#s4">跟随链路详解</a></li>
+    <li><a href="#s5">参数配置与覆盖</a></li>
+    <li><a href="#s6">实测数据与图表</a></li>
+    <li><a href="#s7">已知问题与排查</a></li>
+    <li><a href="#s8">启动、监控与录制</a></li>
+    <li><a href="#s9">测试与验收</a></li>
+    <li><a href="#s10">附录</a></li>
+  </ol>
+</nav>
+
+<!-- ============================================================ -->
+<section id="s1">
+  <h2><span class="no">1</span>摘要与当前状态</h2>
+  <p>本文档描述当前真机跟随链路（<code>scripts/follow_test.sh</code> → <code>autoaim.live_simfire</code>）的代码结构、关键算法、默认参数、实测数据和运行方式。数据来自 2026-12-22 在 Bruce 上采集的 6 份 trace（16:09—17:24，共约 38 万帧记录）；文档不包含任何发弹逻辑，链路恒 <code>fire=False</code>。</p>
+
+  <div class="kpis">
+    <div class="kpi"><div class="v">66.3 fps</div><div class="l">控制环实测帧率（17:17 长跑，请求 70 fps）</div></div>
+    <div class="kpi"><div class="v">10.8 ms</div><div class="l">检测+PnP 延迟 p50（lat；p95 ≈ 11.9 ms）</div></div>
+    <div class="kpi"><div class="v">60.00 Hz</div><div class="l">上位机→C 板下行实测频率（目标 60 Hz，旧 12.5 Hz）</div></div>
+    <div class="kpi"><div class="v">0 发</div><div class="l">实弹；CommandSender 写死 <code>fire=False</code></div></div>
+  </div>
+
+  <p><strong>v3（降噪版）相对 v2（高频版）的改动</strong>：</p>
+  <ul>
+    <li>相机 15 ms 曝光 / 请求 70 fps（实测 66.4 fps）保持不变；检测走 <strong>CUDA EP</strong>（<code>onnxruntime-gpu 1.23.2</code>），640×640 全耗时 p50 11.25 ms / p95 12.67 ms；</li>
+    <li>CV 卡尔曼参数 <code>q 250→30</code>、<code>r 0.20→0.30</code>、<code>rate-gate 2→8 °/s</code>；稳定窗指令帧间 <code>|Δyaw_cmd|</code> p95 由 <strong>0.228° → 0.110°</strong>（−52%），P(&gt;0.1°) 由 22% → 6%；</li>
+    <li>下行目标频率 <code>100→60 Hz</code>（100 Hz 短测正常，但长跑 5 min 后 C 板 0x81 状态帧断流；60 Hz 仍满足 ≥60 Hz 要求）；</li>
+    <li><code>dist_alpha 0.2→0.08</code>，压制 bbox 宽 → 距离 → 弹道 pitch 的抖动；<code>follow_test.sh</code> 默认加载 GPU venv 并走无头+网页预览，修复了“系统 python3 回退 CPU/18 fps”和旧 <code>pkill</code> 匹配不到 venv 进程的问题。</li>
+  </ul>
+
+  <div class="warn">
+    <strong>当前状态（2026-12-22 18:32）：</strong>数据证明<strong>感知→指令</strong>链路已达标（66 fps、lat p50 10.8 ms、命中率稳定段 100%、下行 60 Hz、指令平滑）；但<strong>云台执行闭环</strong>在当天下午的 v2/v3 运行中都没有成立：<code>state_yaw</code> 不随 <code>yaw_cmd</code> 收敛（静差 0.68°～9.3°，详见 §6、§7），且 17:06 起 C 板 0x81 状态帧断流、<strong>截稿时 <code>/dev/ttyUSB0</code> 不存在</strong>。恢复串口通讯并把左拨杆打到上档（<code>status_gimbal=2</code>，云台才消费视觉 yaw）后，才能录到有效的闭环跟随 session。
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section id="s2">
+  <h2><span class="no">2</span>系统架构与数据流</h2>
+  <p>整条链路是“相机 → GPU 检测 → PnP 解算 → 锁定 → 卡尔曼平滑 → 60 Hz 独立线程下发 → C 板 100 Hz 云台控制环 → 编码器状态回传”的闭环。时间语义以<strong>曝光中点 <code>t_cap</code></strong> 为唯一基准，避免把帧龄与链路延迟混在一起。</p>
+
+  <figure class="arch">
+    <svg viewBox="0 0 980 384" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="跟随链路数据流图" style="width:100%;height:auto;display:block;font-family:-apple-system,'PingFang SC','Microsoft YaHei',sans-serif">
+      <defs>
+        <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="#64748b"/>
+        </marker>
+        <marker id="arrd" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="#7c3aed"/>
+        </marker>
+      </defs>
+
+      <!-- stage labels -->
+      <text x="8" y="13" font-size="10" fill="#94a3b8">① 取流</text>
+      <text x="178" y="13" font-size="10" fill="#94a3b8">② 检测（GPU）</text>
+      <text x="390" y="13" font-size="10" fill="#94a3b8">③ PnP 解算</text>
+      <text x="586" y="13" font-size="10" fill="#94a3b8">④ 锁定 / 换板守卫</text>
+      <text x="780" y="13" font-size="10" fill="#94a3b8">⑤ 平滑与预测</text>
+
+      <!-- Row 1 -->
+      <rect x="6" y="22" width="150" height="90" rx="10" fill="#eef2ff" stroke="#a5b4fc" stroke-width="1.2"/>
+      <text x="18" y="45" font-size="13.5" font-weight="700" fill="#0f172a">大恒相机</text>
+      <text x="18" y="63" font-size="10" fill="#334155">MER-139-210U3C</text>
+      <text x="18" y="78" font-size="9.6" fill="#64748b">ROI 640×640 · 15 ms</text>
+      <text x="18" y="93" font-size="9.6" fill="#64748b">gxipy · 请求 70 fps</text>
+
+      <line x1="156" y1="67" x2="172" y2="67" stroke="#64748b" stroke-width="1.6" marker-end="url(#arr)"/>
+
+      <rect x="176" y="22" width="192" height="90" rx="10" fill="#e0f2fe" stroke="#7dd3fc" stroke-width="1.2"/>
+      <text x="188" y="45" font-size="13.5" font-weight="700" fill="#0f172a">检测 detector.py</text>
+      <text x="188" y="63" font-size="10" fill="#334155">rm4pt_best.onnx · 640×640</text>
+      <text x="188" y="78" font-size="9.6" fill="#64748b">CUDA EP 11–12 ms</text>
+      <text x="188" y="93" font-size="9.6" fill="#64748b">conf 0.25 · iou 0.45 · 8 线程</text>
+
+      <line x1="368" y1="67" x2="384" y2="67" stroke="#64748b" stroke-width="1.6" marker-end="url(#arr)"/>
+
+      <rect x="388" y="22" width="176" height="90" rx="10" fill="#e0f2fe" stroke="#7dd3fc" stroke-width="1.2"/>
+      <text x="400" y="45" font-size="13.5" font-weight="700" fill="#0f172a">PnP pnp.py</text>
+      <text x="400" y="63" font-size="10" fill="#334155">SOLVEPNP_IPPE</text>
+      <text x="400" y="78" font-size="9.6" fill="#64748b">云台角 = state_at(t_cap)</text>
+      <text x="400" y="93" font-size="9.6" fill="#64748b">→ yaw_raw / pitch_raw / dist</text>
+
+      <line x1="564" y1="67" x2="580" y2="67" stroke="#64748b" stroke-width="1.6" marker-end="url(#arr)"/>
+
+      <rect x="584" y="22" width="174" height="90" rx="10" fill="#fefce8" stroke="#fde68a" stroke-width="1.2"/>
+      <text x="596" y="45" font-size="13.5" font-weight="700" fill="#0f172a">目标锁定 target_lock</text>
+      <text x="596" y="63" font-size="10" fill="#334155">ID 保持 · 换板守卫</text>
+      <text x="596" y="78" font-size="9.6" fill="#64748b">lock_grace 0.45 s</text>
+      <text x="596" y="93" font-size="9.6" fill="#64748b">短暂丢失不切锁</text>
+
+      <line x1="758" y1="67" x2="774" y2="67" stroke="#64748b" stroke-width="1.6" marker-end="url(#arr)"/>
+
+      <rect x="778" y="22" width="196" height="90" rx="10" fill="#dcfce7" stroke="#86efac" stroke-width="1.2"/>
+      <text x="790" y="45" font-size="13.5" font-weight="700" fill="#0f172a">KF 平滑 yaw_filter.py</text>
+      <text x="790" y="63" font-size="10" fill="#334155">CV 卡尔曼 [θ, ω]</text>
+      <text x="790" y="78" font-size="9.6" fill="#64748b">q 30 · r 0.30 · NIS 16</text>
+      <text x="790" y="93" font-size="9.6" fill="#64748b">rate-gate 8°/s · 重捕 4 帧</text>
+
+      <!-- feedback bar -->
+      <rect x="6" y="136" width="690" height="42" rx="9" fill="#faf5ff" stroke="#c4b5fd" stroke-width="1.2" stroke-dasharray="5 4"/>
+      <text x="18" y="153" font-size="10.5" fill="#4c1d95">反馈回路：C 板 0x81 状态帧 100 Hz（yaw / pitch / status / fault / mcu_ms）</text>
+      <text x="18" y="169" font-size="9.8" fill="#6d28d9">→ SerialLink.state_at(t_cap) → PnP 云台角补偿；丢检 hold 250 ms → 固件 300 ms 看门狗</text>
+      <line x1="476" y1="134" x2="476" y2="116" stroke="#7c3aed" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arrd)"/>
+      <text x="482" y="129" font-size="8.6" fill="#7c3aed">曝光时刻云台角</text>
+
+      <!-- vertical E -> F -->
+      <line x1="876" y1="112" x2="876" y2="218" stroke="#64748b" stroke-width="1.6" marker-end="url(#arr)"/>
+      <text x="866" y="158" font-size="9.6" fill="#334155" text-anchor="end">后验 θ, ω（@t_cap）</text>
+      <text x="866" y="173" font-size="9.2" fill="#64748b" text-anchor="end">publish_track()</text>
+
+      <!-- Row 2 -->
+      <rect x="768" y="222" width="206" height="90" rx="10" fill="#dcfce7" stroke="#86efac" stroke-width="1.2"/>
+      <text x="780" y="245" font-size="13.5" font-weight="700" fill="#0f172a">CommandSender</text>
+      <text x="780" y="263" font-size="10" fill="#334155">独立线程 60 Hz 定拍</text>
+      <text x="780" y="278" font-size="9.6" fill="#64748b">t_eff = max(t_cap+lead, now+10ms)</text>
+      <text x="780" y="293" font-size="9.6" fill="#64748b">外推 · slew 540°/s · pitch 限位</text>
+
+      <line x1="766" y1="267" x2="752" y2="267" stroke="#64748b" stroke-width="1.6" marker-end="url(#arr)"/>
+
+      <rect x="520" y="222" width="228" height="90" rx="10" fill="#ede9fe" stroke="#c4b5fd" stroke-width="1.2"/>
+      <text x="532" y="245" font-size="13.5" font-weight="700" fill="#0f172a">SerialLink · 协议 v13</text>
+      <text x="532" y="263" font-size="10" fill="#334155">CH340 /dev/ttyUSB0 · 115200</text>
+      <text x="532" y="278" font-size="9.6" fill="#64748b">14 B 帧：AA55 | CMD | SEQ | 8 | 8B | FF</text>
+      <text x="532" y="293" font-size="9.6" fill="#64748b">fire=False · force 发送（绕过节流）</text>
+
+      <line x1="518" y1="267" x2="504" y2="267" stroke="#64748b" stroke-width="1.6" marker-end="url(#arr)"/>
+
+      <rect x="286" y="222" width="214" height="90" rx="10" fill="#ffe4e6" stroke="#fda4af" stroke-width="1.2"/>
+      <text x="298" y="245" font-size="13.5" font-weight="700" fill="#0f172a">C 板固件 v1.3</text>
+      <text x="298" y="263" font-size="10" fill="#334155">100 Hz 云台控制环</text>
+      <text x="298" y="278" font-size="9.6" fill="#64748b">at_target 0.1°（两轴各自）</text>
+      <text x="298" y="293" font-size="9.6" fill="#64748b">左拨杆上档才消费视觉角</text>
+
+      <line x1="284" y1="267" x2="270" y2="267" stroke="#64748b" stroke-width="1.6" marker-end="url(#arr)"/>
+
+      <rect x="6" y="222" width="260" height="90" rx="10" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.2"/>
+      <text x="18" y="245" font-size="13.5" font-weight="700" fill="#0f172a">云台 yaw / pitch 电机</text>
+      <text x="18" y="263" font-size="10" fill="#334155">yaw 行程 ≈ ±90° · pitch −14°..+23°</text>
+      <text x="18" y="278" font-size="9.6" fill="#64748b">编码器反馈 → 0x81 状态帧 100 Hz</text>
+      <text x="18" y="293" font-size="9.6" fill="#64748b">姿态角供 PnP 世界系补偿</text>
+
+      <!-- feedback dashed from C board to bar -->
+      <line x1="393" y1="222" x2="393" y2="182" stroke="#7c3aed" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arrd)"/>
+
+      <!-- legend -->
+      <line x1="6" y1="340" x2="42" y2="340" stroke="#64748b" stroke-width="1.6" marker-end="url(#arr)"/>
+      <text x="50" y="344" font-size="10" fill="#64748b">实线：主数据流（图像 → 检测/解算 → 指令）</text>
+      <line x1="6" y1="360" x2="42" y2="360" stroke="#7c3aed" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arrd)"/>
+      <text x="50" y="364" font-size="10" fill="#7c3aed">虚线：C 板状态反馈（0x81，100 Hz）→ PnP 补偿 / 看门狗</text>
+      <text x="974" y="344" font-size="9.5" fill="#64748b" text-anchor="end">时间基准：曝光中点 t_cap；lat = t_done − stamp，age = t_done − t_cap</text>
+    </svg>
+    <figcaption class="archcap"><b>图 0　跟随链路数据流。</b>上排为感知与解算（相机 → 检测 → PnP → 锁定 → 卡尔曼），下排为执行与反馈（CommandSender → 串口 → C 板固件 → 云台；云台编码器经 0x81 状态帧回传，用于 PnP 云台角补偿、hold/看门狗与 trace）。</figcaption>
+  </figure>
+
+  <h3>2.1 时间基准与模块职责</h3>
+  <table>
+    <thead><tr><th>模块</th><th>职责</th><th>关键实现 / 参数</th></tr></thead>
+    <tbody>
+      <tr><td><code>camera.py</code> + gxipy</td><td>大恒相机取流；返回帧与曝光时间戳（<code>stamp</code>、<code>t_capture</code>）</td><td>ROI 640×640（OffsetX=320, OffsetY=192）；15 ms 曝光；Gain 16；自动曝光关闭；请求 70 fps → 实测 66.4</td></tr>
+      <tr><td><code>detector.py</code></td><td>ONNX Runtime 装甲板检测（前处理 / 推理 / NMS）</td><td><code>rm4pt_best.onnx</code>，640×640，conf 0.25，iou 0.45；CUDA EP 11.25 ms p50 / 12.67 p95；8 线程</td></tr>
+      <tr><td><code>pnp.py</code></td><td>装甲板 3D–2D 位姿解算，叠加云台角得到目标绝对角</td><td><code>cv2.solvePnP(SOLVEPNP_IPPE)</code>；<code>gimbal_time: exp</code> → <code>state_at(t_cap)</code>；输出 <code>yaw_raw / pitch_raw / distance</code></td></tr>
+      <tr><td><code>target_lock.py</code></td><td>锁定目标 ID，短暂丢失保持原目标、不切到别块</td><td><code>TargetLock(grace_s=0.45, match_px=140, max_lost_s=1.0)</code>；<code>lock_switch</code> 触发 KF <code>soft_reset</code></td></tr>
+      <tr><td><code>yaw_filter.py</code></td><td>角度平滑与角速度估计；给出发送线程用后验状态</td><td><code>KalmanSmoother</code>：[θ, ω] CV 模型；q 30，r 0.30，NIS 门限 16，rate-gate 8 °/s，重捕 4 帧</td></tr>
+      <tr><td><code>command_tx.py</code></td><td>独立线程按固定节拍连续下发目标角；帧间外推与限幅</td><td><code>CommandSender(send_hz=60, link_delay_s=0.010, max_extrap_s=0.12, slew_dps=540, pitch_limits=(−14,23))</code>；写死 <code>fire=False</code></td></tr>
+      <tr><td><code>serial_link.py</code> / <code>protocol.py</code></td><td>串口收发、v13 帧编解码、状态历史缓存与看门狗辅助</td><td>115200 8N1；目标帧 0x01（14 B，无 CRC，尾 0xFF）；状态帧 0x81；<code>send(..., force=True)</code> 绕过节流；<code>state_at(t)</code></td></tr>
+      <tr><td><code>live_simfire.py</code> / <code>live_follow.py</code></td><td>主循环编排、锁定/丢检保持、网页预览、trace/log、安全门</td><td><code>--filter kf|ab</code>、<code>--send-hz</code>、<code>--hold-ms 250</code>、<code>--sim-*</code>（仅 /b 模拟弹道）</td></tr>
+      <tr><td>配置与安全</td><td>默认参数与安全红线</td><td><code>config/competition_live.yaml</code>（<code>fire.enabled:false</code>、<code>control.mode: follow</code>、<code>send_hz: 60</code>）；<code>config/experiment_20261222_follow.yaml</code>（v3 快照）</td></tr>
+    </tbody>
+  </table>
+  <p class="small">说明：<code>pnp.gimbal_time: exp</code> 表示 PnP 使用曝光中点时刻的云台角（而非处理时刻角），无历史样本或最近样本超过 0.25 s 时自动回退到处理时刻角。旧 80 ms 基线里帧龄 100–140 ms 的云台运动会被混进目标角，这也是引入该补偿的原因之一。</p>
+</section>
+
+<!-- ============================================================ -->
+<section id="s3">
+  <h2><span class="no">3</span>运行环境与部署</h2>
+  <table>
+    <thead><tr><th>项目</th><th>当前配置</th></tr></thead>
+    <tbody>
+      <tr><td>上位机</td><td>Bruce：Ubuntu 原生桌面（x86_64）· NVIDIA RTX 4060 Laptop GPU · 仓库 <code>/home/bruce/autoaim/autoaim_competition</code></td></tr>
+      <tr><td>解释器 / ORT</td><td><code>/opt/autoaim-gpu-venv/bin/python</code> · <code>onnxruntime-gpu==1.23.2</code> · CUDA EP；<code>scripts/gpu_env.sh</code> 注入 <code>LD_LIBRARY_PATH</code>（复用 <code>/workspace/anaconda3/envs/robomaster</code> 的 CUDA/cuDNN 库）</td></tr>
+      <tr><td>相机</td><td>大恒 MER-139-210U3C（gxipy）· ROI 640×640（OffsetX=320, OffsetY=192）· 15 ms 曝光 · Gain 16 · 自动曝光关 · 请求 70 fps（实测 66.4）</td></tr>
+      <tr><td>相机内参</td><td><code>fx = fy = 1301.3619</code>, <code>cx = 328.7832</code>, <code>cy = 318.6067</code>（1280×1024 全幅内参裁剪平移后）；<code>k1=−0.081795, k2=0.125403, p1=−0.008215, p2=0.001897</code>；唯一真源，禁止放第二套标定</td></tr>
+      <tr><td>模型</td><td><code>weights/rm4pt_best.onnx</code>（仓库内 <code>models/rm4pt/rm4pt_best.onnx</code>）· 640×640 · conf 0.25 · iou 0.45</td></tr>
+      <tr><td>检测设备</td><td><code>detector.device: cuda</code> / <code>--detector-device cuda</code>；无 CUDA EP 时自动回退 CPU（此时 18 fps、lat ≈ 68 ms，见 §7）</td></tr>
+      <tr><td>串口</td><td>CH340 UART · <code>/dev/ttyUSB0</code> · 115200 · 协议 v13（下行目标帧 0x01，上行状态帧 0x81 100 Hz）</td></tr>
+      <tr><td>固件</td><td>C 板 Astra v1.3；<code>fire.enabled: false</code>；<code>control.mode: follow</code>；云台 yaw 行程约 ±90°，pitch 软限位 −14°..+23°</td></tr>
+      <tr><td>导出包</td><td><code>exports/experiment_20261222_follow/</code>（v3 快照、脚本、权重包 <code>autoaim_competition_weights-20261222.tar.gz</code>、<code>package.sha256</code>）；已同步 Bruce <code>/opt/autoaim_export/experiment_20261222_follow/</code> 并校验通过</td></tr>
+      <tr><td>Git 状态</td><td>本轮改动（<code>command_tx.py</code> / <code>yaw_filter.py</code> / <code>serial_link.py</code> / <code>live_*.py</code> / 4 份 yaml / <code>scripts/*</code> / 测试 / 导出包）<strong>未提交</strong>；trace 的 <code>git_rev</code> 为 null</td></tr>
+    </tbody>
+  </table>
+
+  <div class="note">
+    <strong>部署到 NX / 新主机：</strong>用 <code>export_experiment.sh</code> 生成的导出包（含权重 tar.gz 与 sha256），在目标机解包后按 <code>README</code> 操作；NX 无 CUDA 时把 <code>detector.device</code> / <code>--detector-device</code> 改为 <code>cpu</code> 或 <code>trt</code>（TensorRT 首次需构建 engine 缓存，较慢）。<br>
+    <strong>GPU 异常（cuInit=999）</strong>：重启 <code>gnome-remote-desktop.service</code> 并重新加载 <code>nvidia_uvm</code> 模块即可恢复（需 sudo；见 §7）。
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section id="s4">
+  <h2><span class="no">4</span>跟随链路详解</h2>
+
+  <h3>4.1 取帧、曝光与 ROI</h3>
+  <p>相机以 640×640 ROI（全幅 1280×1024 的中央裁剪）取流，曝光 15 ms、Gain 16、关闭自动曝光；请求 70 fps，实测 <strong>66.4 fps</strong>。选择 15 ms 是为了让相机不成为控制环瓶颈：曝光—帧率实测见 §6 图 7（10 ms→91 fps，12 ms→83.5，15 ms→66.9，20 ms→50.2）。代价是画面变暗：80 ms 时画面平均亮度 <code>mean≈184</code>，15 ms 时 <code>mean≈25</code>，<strong>需要补光</strong>；当前靠近距离（3.81 m）与装甲板红灯维持检测。</p>
+
+  <h3>4.2 检测</h3>
+  <p>检测为单模型 ONNX（<code>rm4pt_best.onnx</code>，640×640 输入，conf 0.25，iou 0.45），在 RTX 4060 Laptop 上走 CUDA Execution Provider：<strong>p50 11.25 ms / p95 12.67 ms</strong>（含前后处理；CPU 8 线程回退为 30.97 / 36.90 ms）。实测 det 帧间隔与相机帧率同步（15 ms 曝光下控制环 66 fps）。模型输出红/蓝装甲板类别、置信度与 bbox，PnP 只用通过类别/颜色/实体一致性筛选后的框。</p>
+
+  <h3>4.3 PnP 解算与云台角补偿</h3>
+  <ul>
+    <li>求解器：<code>cv2.solvePnP(..., flags=cv2.SOLVEPNP_IPPE)</code>；装甲板物理尺寸 <code>0.133797 m × 0.052081 m</code>（42 mm 小装甲板）。</li>
+    <li>角度合成（代码口径）：<code>yaw_raw = gimbal_yaw − yaw_solve + boresight_yaw</code>（<code>yaw_sign: −1</code>），<code>pitch_raw = gimbal_pitch + pitch_solve + boresight_pitch</code>。其中 <code>gimbal_yaw / gimbal_pitch</code> 取 <strong>曝光时刻</strong> 的 C 板反馈（<code>state_at(t_cap)</code>），使“目标绝对角”与图像曝光瞬间的云台姿态一致。</li>
+    <li>输出还包含距离 <code>distance_m</code>（bbox 宽度 → 距离），经 EMA（<code>--dist-alpha 0.08</code>）平滑后送入弹道补偿，避免距离噪声把 pitch 指令放大。</li>
+  </ul>
+
+  <h3>4.4 目标锁定与换板守卫</h3>
+  <p><code>TargetLock(grace_s=0.45)</code>：锁定后短暂丢检（&lt; 0.45 s）不切目标、输出保持为空但内部航迹保留；丢失超过 <code>grace_s</code> 才释放并允许切到当前可见且 conf 最高的另一块。发生切锁（<code>lock_switch</code>）时，KF 执行 <code>soft_reset</code>（状态直接切到新测量，旧输出靠发送端 slew 滑过去，不产生无限外推）。实体一致性门配置（<code>entity</code>）：<code>gate_deg 4.0</code>、<code>dist_gate_m 0.8</code>、<code>confirm_frames 3</code>、<code>max_age_s 0.6</code>、<code>enemy_color: red</code>。</p>
+
+  <h3>4.5 CV 卡尔曼滤波（降噪核心）</h3>
+  <p><code>KalmanSmoother</code> 使用二维匀速模型，状态 <code>x = [θ, ω]ᵀ</code>（角度 / 角速度，单位 ° 与 °/s），测量时刻 <code>t_meas = t_cap</code>。Predict 与 Update 如下（与代码一致）：</p>
+  <div class="formula">
+Δt = clamp(t_meas − t_last, 0.002, 0.25)<br>
+预测：θ⁻ = θ + ω·Δt ；P⁻ = F P Fᵀ + Q(Δt)，Q 由 q 生成（q²Δt³/3、q²Δt²/2、q²Δt）<br>
+新息：ν = wrap180(z − θ⁻)；S = P₀₀ + r²；NIS = ν² / S<br>
+门限：|ν| &gt; 12° 或 NIS &gt; 16 → 拒绝（θ ← θ⁻，ω ← 0.9ω；连续 4 帧同向才 soft snap）<br>
+更新：K₀ = P₀₀/S，K₁ = P₀₁/S；θ ← θ⁻ + K₀·ν；ω ← clip(ω + K₁·ν, ±600 °/s)<br>
+外推：predict(t_eff) = θ + ω·min(max(t_eff − t_last, 0), 0.25)，且仅当 |ω| ≥ rate_gate（8 °/s）才外推，否则保持 θ
+  </div>
+  <table>
+    <thead><tr><th>参数</th><th>v3 默认</th><th>v2（旧）</th><th>作用</th></tr></thead>
+    <tbody>
+      <tr><td><code>--kf-q</code></td><td><strong>30</strong> °/s²</td><td>250</td><td>过程噪声（加速度谱密度）：越小越信任匀速模型、静态越稳；过大则静止时 ω̂ 噪声仍 ±2–3 °/s</td></tr>
+      <tr><td><code>--kf-r</code></td><td><strong>0.30</strong>°</td><td>0.20</td><td>测量噪声标准差：更保守，压低静态输出抖动</td></tr>
+      <tr><td><code>--kf-gate</code></td><td>16</td><td>16</td><td>新息 NIS 门限（χ² 4σ）；配合 <code>max_jump 12°</code> 拒绝跳变/离群</td></tr>
+      <tr><td><code>--rate-gate</code></td><td><strong>8.0</strong> °/s</td><td>2.0</td><td>|ω̂| 低于此值时不做 lead 外推、发送线程也用 0 速率（零阶保持）——静态目标不放大噪声</td></tr>
+      <tr><td>重捕 / 限速</td><td>4 帧 / 600 °/s</td><td>同</td><td>连续 4 帧指向同一新角才重捕（防隔板乱跳）；角速度限幅</td></tr>
+    </tbody>
+  </table>
+  <p class="small">为什么 v2 会抖：15 ms、低亮度下 PnP 角度噪声约 ±0.03–0.07°；<code>q=250</code> 时静止段后验 <code>ω̂</code> 噪声可达 ±2–3 °/s，穿过 <code>rate-gate=2</code> 后被 35 ms lead 外推（约 ±0.07–0.10°）并逐帧随机翻转；发送线程再以 100 Hz 用同一带噪 <code>ω̂</code> 外推，导致下发指令在 0.1–0.4° 间高频跳变（图 3）。v3 的 q/r/gate 组合把该噪声压到 1 °/s 以下，并使“静态不外推”。</p>
+
+  <h3>4.6 提前量与时延账本</h3>
+  <div class="formula">
+lat = t_done − f.stamp（帧交付 → 检测 + PnP 完成）<br>
+age = t_done − t_cap（曝光中点 → 完成；≈ lat + 曝光/2 + 读出）<br>
+lead = max(lead_ms 35 ms, age + link_delay 10 ms)<br>
+yaw_cmd = predict(t_cap + lead)；pitch_cmd = predict_p(t_cap + lead) + 弹道补偿
+  </div>
+  <p>17:17 运行中 <code>lat p50 = 10.8 ms</code>，<code>age ≈ 18.6 ms</code>，<code>age + link ≈ 28.6 ms &lt; 35 ms</code>，因此实际 lead 取 35 ms 下限；旧 17:01 慢循环（lat 20.9 ms，loop 28 ms）时 lead 会升到 ≈ 39–44 ms。指令真正生效时刻还包含 C 板 100 Hz 控制环与通信延迟（<code>link_delay_ms=10</code> 的补偿对象）。</p>
+
+  <h3>4.7 高频下发线程（CommandSender）与 v13 协议</h3>
+  <p>主循环每帧只调用 <code>publish_track(t_cap, θ_post, ω_post_gated, pitch_post, pitch_rate, lead_s, pitch_bias)</code> 发布快照；独立线程 <code>cmd-tx</code> 以固定周期（<code>send_hz=60</code>，周期 16.67 ms）唤醒：</p>
+  <div class="formula">
+t_eff = max(t_meas + lead, now + link_delay_s)<br>
+dt = clamp(t_eff − t_meas, 0, max_extrap_s = 0.12 s)<br>
+yaw_out = wrap180(θ_post + ω_post_gated · dt)；pitch_out = clamp(pitch_post + rate_p·dt + bias, −14°, +23°)<br>
+slew：|Δyaw_out|、|Δpitch_out| ≤ 540 °/s × Δt（抑制换锁/重捕阶跃）<br>
+link.send(yaw_out, pitch_out, False, 0, force=True)  ← fire 恒为 False，force 绕过节流
+  </div>
+  <table>
+    <thead><tr><th>字段（v13 目标帧 = 14 字节）</th><th>偏移</th><th>类型</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td>帧头</td><td>0–1</td><td><code>AA 55</code></td><td>同步头</td></tr>
+      <tr><td>CMD</td><td>2</td><td>uint8</td><td><code>0x01</code> 目标帧；<code>0x81</code> 状态帧（C 板→上位机，100 Hz）</td></tr>
+      <tr><td>SEQ</td><td>3</td><td>uint8</td><td>序号（回绕）</td></tr>
+      <tr><td>LEN</td><td>4</td><td>uint8</td><td>固定 8</td></tr>
+      <tr><td>yaw / pitch</td><td>5–8</td><td>int16 ×2</td><td><strong>弧度定点</strong>：1 LSB = 1e-4 rad（≈0.00573°），小端；主控内部仍用度，仅在 <code>SerialLink</code> 收发边界换算（2026-12-23 起；固件需同步）</td></tr>
+      <tr><td>fire / flags（状态帧：status / fault）</td><td>9–10</td><td>uint8 ×2</td><td>目标帧 fire 恒 0；状态帧 status bit0=ready、bit1=firing、bit2=fault、bit3=armed、bit4=at_target</td></tr>
+      <tr><td>mcu_ms / 保留</td><td>11–12</td><td>uint16</td><td>状态帧为 MCU 时间戳；目标帧为 0</td></tr>
+      <tr><td>帧尾</td><td>13</td><td><code>0xFF</code></td><td>无 CRC（协议 1 平射）</td></tr>
+    </tbody>
+  </table>
+  <p class="small">单位约定（2026-12-23 起）：<code>autoaim/protocol.py</code> 的编解码接口只收发弧度；帧内 <code>int16 = round(rad / 1e-4)</code>，量程 ±3.2767 rad。主机内 <code>CommandSender</code>/KF/trace 仍为度，<code>serial_link.py</code> 在 <code>send()</code> 做 deg→rad、读线程做 rad→deg。C 板固件需同步改为 1e-4 rad/LSB（详见 <code>FIRMWARE_V1.3_COMPAT.md</code> §7），否则旧固件会按 0.01°/LSB 错读 1.745 倍（如 17.5° 的 raw=3054 被当成 30.54°）。过渡期可用配置开关 <code>serial.angle_unit: deg</code> 让主机按旧比例收发（逐字节与迁移前一致，<code>check_link.py --unit deg</code> 配套），固件升级后改回 <code>rad</code> 即可。</p>
+
+  <h3>4.8 丢检保持、看门狗与安全红线</h3>
+  <ul>
+    <li><strong>丢检 hold</strong>：当前帧无有效检测时，若距上一次有效目标 ≤ <code>hold_ms 250 ms</code>，主循环调用 <code>publish_hold(last_cmd)</code>——发送线程继续以固定角度重复发；超过 250 ms 或进入等待重捕，则 <code>clear()</code>，发送线程立即停发。</li>
+    <li><strong>固件看门狗</strong>：停发后 C 板 300 ms 看门狗生效（回中/进入保护）；因 <code>hold 250 ms &lt; 300 ms</code>，保持期间不会误触发看门狗。17:17 运行 t=164.8 s 目标丢失后即可观察到停发后的保护状态（<code>fault=3</code>）。</li>
+    <li><strong>永不发弹</strong>：<code>follow_test.sh</code> 不传 <code>--fire</code>/<code>--armed</code>；<code>config/competition_live.yaml</code> 中 <code>fire.enabled: false</code>；<code>CommandSender._run</code> 写死 <code>link.send(yaw, pitch, False, 0, force=True)</code>——即使外部误传，发送线程也不会置 fire 位。</li>
+    <li><strong>输出限幅</strong>：slew 540 °/s；pitch 限位 −14°..+23°；KF 角速度限幅 ±600 °/s；必要时 <code>max-step</code>/<code>alpha-beta</code> 老路径仍保留（<code>--filter ab</code>）。</li>
+    <li><strong>上档前置</strong>：固件只有左拨杆上档（<code>status_gimbal=2</code>，小陀螺 + 云台自瞄）才消费视觉 yaw/pitch；中档/下档云台不跟随。上档前必须清场并确认底盘小陀螺安全。</li>
+  </ul>
+</section>
+
+<!-- ============================================================ -->
+<section id="s5">
+  <h2><span class="no">5</span>参数配置与覆盖</h2>
+  <p>默认值固化在 <code>scripts/follow_test.sh</code> 与 <code>config/competition_live.yaml</code>；A/B 测试无需改文件，用环境变量覆盖即可传入 <code>live_simfire</code>。</p>
+  <table>
+    <thead><tr><th>CLI 参数</th><th>v3 默认</th><th>旧（v2 / 基线）</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td><code>--exposure</code>（µs）</td><td>15000</td><td>15000（基线 80000）</td><td>曝光；15 ms 需补光，无补光可设 20000–25000</td></tr>
+      <tr><td><code>--fps</code></td><td>70（实测 66.4）</td><td>70（基线 12.5）</td><td>相机请求帧率</td></tr>
+      <tr><td><code>--detector-device</code></td><td>cuda</td><td>cuda</td><td>cpu | cuda | trt；无 CUDA EP 自动回退 CPU</td></tr>
+      <tr><td><code>--onnx-threads</code></td><td>8</td><td>8</td><td>CPU 回退时的 ORT 线程</td></tr>
+      <tr><td><code>--filter</code></td><td>kf</td><td>kf / ab（基线 ab）</td><td>KalmanSmoother / 固定增益 alpha-beta</td></tr>
+      <tr><td><code>--kf-q</code> / <code>--kf-r</code></td><td>30 / 0.30</td><td>250 / 0.20</td><td>见 §4.5</td></tr>
+      <tr><td><code>--kf-gate</code></td><td>16</td><td>16</td><td>NIS 门限</td></tr>
+      <tr><td><code>--rate-gate</code></td><td>8.0 °/s</td><td>2.0 °/s</td><td>低于门限不外推</td></tr>
+      <tr><td><code>--send-hz</code></td><td>60</td><td>100</td><td>下行目标频率（≥60 Hz 达标；100 长跑断流）</td></tr>
+      <tr><td><code>--max-slew-dps</code></td><td>540</td><td>540</td><td>指令变化率限幅</td></tr>
+      <tr><td><code>--lead-ms</code> / <code>--pitch-lead-ms</code></td><td>35 / 35</td><td>35 / 35</td><td>提前量下限</td></tr>
+      <tr><td><code>--link-delay-ms</code></td><td>10</td><td>10</td><td>链路延迟补偿</td></tr>
+      <tr><td><code>--hold-ms</code></td><td>250</td><td>250</td><td>丢检保持上限（&lt; 300 ms 看门狗）</td></tr>
+      <tr><td><code>--lock-grace</code></td><td>0.45 s</td><td>0.45 s</td><td>锁定保持</td></tr>
+      <tr><td><code>--dist-alpha</code></td><td>0.08</td><td>0.20</td><td>距离 EMA 系数，压 pitch 抖动</td></tr>
+      <tr><td><code>--max-extrap-s</code>（CommandSender）</td><td>0.12 s</td><td>0.12 s</td><td>帧间外推上限（KF predict 上限 0.25 s）</td></tr>
+      <tr><td>pitch 限位（CommandSender）</td><td>−14°..+23°</td><td>同</td><td>固件 pitch 软限位</td></tr>
+    </tbody>
+  </table>
+  <p><strong>环境变量覆盖（<code>follow_test.sh</code>）</strong>：<code>AA_EXPOSURE</code>、<code>AA_FPS</code>、<code>AA_FILTER</code>、<code>AA_KF_Q</code>、<code>AA_KF_R</code>、<code>AA_KF_GATE</code>、<code>AA_RATE_GATE</code>、<code>AA_SEND_HZ</code>、<code>AA_LEAD_MS</code>、<code>AA_DIST_ALPHA</code>、<code>AA_DEVICE</code>、<code>AA_NO_DISPLAY</code>（默认 1=无头+网页预览；0=本机 OpenCV 窗口）、<code>AA_PREVIEW_PORT</code>（默认 8090）、<code>AA_GPU_VENV</code>、<code>SKIP_CENTER=1</code>（跳过回中）、<code>PY</code>。</p>
+  <pre><code><span class="cm"># 回到 v2 参数对比（验证完建议改回默认）</span>
+AA_KF_Q=250 AA_KF_R=0.20 AA_RATE_GATE=2.0 AA_SEND_HZ=100 ./scripts/follow_test.sh
+
+<span class="cm"># 无补光时：20 ms 曝光、请求 55 fps（实测约 50 fps）</span>
+AA_EXPOSURE=20000 AA_FPS=55 ./scripts/follow_test.sh
+
+<span class="cm"># 更保守的静态平滑（若仍见微抖可试）</span>
+AA_KF_Q=15 AA_RATE_GATE=10.0 ./scripts/follow_test.sh
+
+<span class="cm"># 需要 Bruce 本机 OpenCV 双窗口时</span>
+AA_NO_DISPLAY=0 ./scripts/follow_test.sh</code></pre>
+  <p class="small">配置文件：<code>config/competition_live.yaml</code>（真机默认，<code>send_hz: 60</code>、<code>detector.device: cuda</code>、<code>fire.enabled: false</code>）；<code>config/experiment_20261222_follow.yaml</code>（v3 冻结快照，含全部实测依据，供 NX 复现）；<code>scripts/record_session.sh exp</code> 与 <code>follow_test.sh</code> 参数已对齐。</p>
+</section>
+
+<!-- ============================================================ -->
+<section id="s6">
+  <h2><span class="no">6</span>实测数据与图表</h2>
+  <p>数据来源：Bruce 上 <code>/tmp/bruce_follow_20261222_*_trace.jsonl</code>（16:09 基线、16:57 CPU 回退、17:01 长跑 v2、17:14 短跑 v2、17:17 长跑 v3、17:24 短跑 v3）与下行频率探针。下列图表由原始逐帧 trace 直接统计生成（脚本与 CSV 见附录）。</p>
+
+  <h3>6.1 六次运行汇总</h3>
+  <table>
+    <thead><tr><th>运行（trace / 时间）</th><th>配置要点</th><th>fps</th><th>loop p50</th><th>lat p50</th><th>det%</th><th>下行实测</th><th>云台反馈与结论</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><strong>16:09 基线</strong><br><code>160937</code></td>
+        <td>80 ms · CPU 检测 · Alpha-Beta 0.25/0.036 · lead 45 ms · 25 Hz 限速</td>
+        <td>12.5</td><td>80.0 ms</td><td>42.0 ms</td><td>95%</td><td>12.5 Hz</td>
+        <td><span class="tag good">唯一闭环</span>state 随目标 −49°→0°；dyaw RMS 1.13°、p95 1.58°、最大 10.3°；锁 ID 切换 14 次 → 慢且抖</td>
+      </tr>
+      <tr>
+        <td><strong>16:57 CPU 回退</strong><br><code>165703</code></td>
+        <td>15 ms，本意 70 fps；系统 python3 无 CUDA EP，回退 CPU（8 线程）</td>
+        <td>18.3</td><td>52.8 ms</td><td>67.9 ms</td><td>3%</td><td>103 Hz*</td>
+        <td><span class="tag bad">故障</span>lat 68 ms、检测 3%、锁 T1/T2/T4 乱切（仅 6 次变化）→ 云台甩动；*仅 17 帧指令，不具统计意义</td>
+      </tr>
+      <tr>
+        <td><strong>17:01 长跑 v2</strong><br><code>170156</code> · 601 s</td>
+        <td>15 ms · CUDA · KF q250/r0.20/gate2 · 100 Hz</td>
+        <td>37.4</td><td>28.4 ms</td><td>20.9 ms</td><td>92%</td><td>100.01 Hz</td>
+        <td><span class="tag mid">链路稳 / 未闭环</span>20–125 s 稳定 T1 锁定（det 95%，state 峰峰 0.22°），但静差 raw−state ≈ 0.68° 不收敛；130 s 目标突变后换锁 9 次；253 s 起 C 板 0x81 断流</td>
+      </tr>
+      <tr>
+        <td><strong>17:14 短跑 v2</strong><br><code>171416</code> · 32 s</td>
+        <td>15 ms · CUDA · KF q250/r0.20/gate2 · 100 Hz</td>
+        <td>65.2</td><td>14.9 ms</td><td>10.3 ms</td><td>87%</td><td>100.05 Hz</td>
+        <td><span class="tag bad">未闭环</span>检测/延迟达标（15–35 s det 100%）；state ≈ 0.1–0.4° 几乎不动，raw ≈ 7.7° → 静差 ≈ 7.7°，云台未消费视觉角</td>
+      </tr>
+      <tr>
+        <td><strong>17:17 长跑 v3</strong><br><code>171737</code> · 203 s</td>
+        <td>15 ms · CUDA · KF q30/r0.30/gate8 · 60 Hz</td>
+        <td><strong>66.3</strong></td><td><strong>14.8 ms</strong></td><td><strong>10.8 ms</strong></td><td>79%</td><td><strong>60.00 Hz</strong></td>
+        <td><span class="tag mid">链路最佳 / 未闭环</span>30–120 s det 100%、指令抖动降半（P&gt;0.1°: 22%→6%）；state 4.2–5.2°，raw 8.6→17.0°，静差 9.3°；t=164.8 s 丢目标</td>
+      </tr>
+      <tr>
+        <td><strong>17:24 短跑 v3</strong><br><code>172407</code> · 25 s</td>
+        <td>同 17:17（v3 参数）</td>
+        <td>62.3</td><td>15.0 ms</td><td>11.9 ms</td><td>58%</td><td>58.48 Hz</td>
+        <td><span class="tag bad">锁不稳定</span>25 s 内锁 ID 切换 16 次（1→2→6→7→9→10→11→12→13→15→18→17→16→19…）；det 58%、state 抖 2–11°、|Δcmd| p95 0.87°</td>
+      </tr>
+    </tbody>
+  </table>
+  <p class="small">注：fps 为整段 trace 帧数 / 时长；17:01 前 30 s 为 51 fps、其后约 35 fps（整体 37.4）。<code>det%</code> 为 dets&gt;0 的帧占比。<code>status bit4</code> 由固件上报（0.1° 到位语义），但本轮数据中它与 <code>state_yaw vs yaw_cmd</code> 并不总一致（如 17:14 state 0.28°、cmd 7.7° 时该位也有置位），因此本文不将其作为闭环判据，而以 <code>state_yaw</code> 是否随 <code>yaw_cmd</code> 收敛为准。<br><strong>判读限制</strong>：17:01、17:14、17:17 三次运行的 <code>state_yaw</code> 未随 <code>yaw_cmd</code> 收敛（云台未消费视觉角 / 不在视觉跟随档），不能当作闭环跟随效果；它们验证的是“感知 → 指令”链路的帧率、延迟、检测与平滑性。唯一出现持续闭环的是 16:09 的 80 ms/CPU 基线。</p>
+
+  <h3>6.2 性能总览</h3>
+  <figure class="fig">
+    <img src="figures_follow/fig1_overview.png" alt="六次运行性能总览">
+    <figcaption><b>图 1　六次运行的性能总览。</b>(a) 控制环实测帧率；(b) 帧间周期 loop 与帧交付→完成延迟 lat 的 p50；(c) 整次运行检测命中率（dets&gt;0 帧占比）；(d) 稳定窗内 <code>yaw_cmd</code> 帧间变化 p95（对数轴，越小越平滑；16:09 取 250–260 s 极稳 10 s 窗，17:24 为全段且目标频繁跳变）。17:14/17:17 起帧率与延迟跨过 60 fps / 20 ms 关口；17:17 的 (d) 为 0.110°（v2 17:01 为 0.228°）。</figcaption>
+  </figure>
+
+  <h3>6.3 最佳稳定段：17:01 长跑（v2，100 Hz）</h3>
+  <figure class="fig">
+    <img src="figures_follow/fig2_best_170156.png" alt="17:01 长跑稳定段">
+    <figcaption><b>图 2　17:01 长跑 170156 的 t=12–162 s。</b>上：云台反馈 <code>state_yaw</code>（黑）、PnP 测量 <code>yaw_raw</code>（灰）、下发 <code>yaw_cmd</code>（蓝）；下：2 s 滑动检测命中率。t&lt;130 s 为 T1 连续锁定 118 s，det 95%，<code>state</code> 峰峰 0.22°，<code>raw−state</code> 稳定偏差 ≈ −0.68°（说明云台保持不动、未执行视觉角）；t≈130 s 后目标突变/遮挡，检测跌到 77–80%，锁在 T1→T2→T7→T10→T13→T15→T16 间切换（9 次 ID 变化），<code>state</code> 出现 −63°→−75° 的大幅移动。</figcaption>
+  </figure>
+
+  <h3>6.4 v3 降噪效果：同场景静止目标</h3>
+  <figure class="fig">
+    <img src="figures_follow/fig3_jitter_v2_vs_v3.png" alt="v2 与 v3 指令抖动对比">
+    <figcaption><b>图 3　v2 与 v3 的指令抖动对比（同场景静止目标）。</b>左：1.5 s 局部波形（相对各自均值）；v2（17:01，q=250/r=0.20/gate=2）期间 <code>yaw_cmd</code> 出现 ±0.2–0.4° 的尖峰，v3（17:17，q=30/r=0.30/gate=8）基本贴合滤波输出。右：稳定窗内帧间 <code>|Δyaw_cmd|</code> 的互补累积分布（v2 取 20–125 s，n=3900 对；v3 取 30–120 s，n=5972 对）：p50 0.024°→0.007°，p95 0.228°→0.110°，P(&gt;0.1°) 22%→6%，P(&gt;0.2°) 7%→1%。</figcaption>
+  </figure>
+
+  <h3>6.5 历史基线对照：16:09（80 ms / CPU / 12.5 fps）</h3>
+  <figure class="fig">
+    <img src="figures_follow/fig4_baseline_160937.png" alt="16:09 历史基线">
+    <figcaption><b>图 4　16:09 基线 160937（80 ms 曝光 · CPU 检测 · 12.5 fps · Alpha-Beta · 下行 12.5 Hz）。</b>上：<code>yaw_raw / state_yaw / yaw_cmd</code>；下：跟随误差 <code>dyaw = yaw_raw − state_yaw</code>（粉色竖线 = 锁 ID 切换，共 14 次）。全程 312 s，<code>state</code> 曾跟随目标移动（闭环成立），但 dyaw RMS 1.13°、p95|dyaw| 1.58°、换板瞬间最大 10.3°；帧率仅 12.5 fps、lat p50 42 ms——慢与抖同时存在，是引入 15 ms 曝光 + GPU 检测 + 高频下发的直接动因。</figcaption>
+  </figure>
+
+  <h3>6.6 v3 长跑：最佳链路指标（但云台未执行）</h3>
+  <figure class="fig">
+    <img src="figures_follow/fig5_v3_171737.png" alt="17:17 v3 长跑">
+    <figcaption><b>图 5　17:17 长跑 v3（171737）。</b>30–120 s：检测 100%、锁 T1 未切换、控制环 66.4 fps、lat p50 10.8 ms、指令平滑（图 3）；但 <code>state_yaw</code> 停在 ≈4.6°（4.2–5.2° 小幅波动），<code>yaw_raw ≈ yaw_cmd</code> 从 8.6° 随场景漂到 17.0°，<strong>静差 9.3°</strong>，<code>status bit4</code> 几乎不置位 → 云台未消费视觉角（执行侧/档位问题，非链路问题）。t=164.8 s 目标丢失后检测归零（红色虚线）。</figcaption>
+  </figure>
+
+  <h3>6.7 长跑事件时间线：17:01（601 s）</h3>
+  <figure class="fig">
+    <img src="figures_follow/fig6_events_170156.png" alt="17:01 长跑事件时间线">
+    <figcaption><b>图 6　17:01 长跑全程（601 s）三段式。</b>① 0–130 s：T1 稳定锁定，det 95%；② 130–253 s：目标突变/遮挡，det 77–80%，锁 ID 频繁切换（紫色阶梯；此时才出现少量 bit4 置位，累计 625 帧 = 2.8%）；③ t=252.82 s 起 C 板 0x81 状态帧断流：<code>state_yaw</code> 冻结在 −74.13° 直到记录结束（5 分 48 秒无变化），bit4 恒 0；同期上位机仍以 ≈100 Hz 正常发送（tx 计数持续增长），停测后被动读串口 1.5 s 收到 0 字节。</figcaption>
+  </figure>
+
+  <h3>6.8 相机曝光—帧率权衡</h3>
+  <figure class="fig">
+    <img src="figures_follow/fig7_exposure_fps.png" alt="曝光与帧率权衡">
+    <figcaption><b>图 7　曝光—帧率权衡（RTX 4060 Laptop + CUDA EP，640×640 全图推理，无目标场景）。</b>实测点：10 ms→91.0 fps、12 ms→83.5、15 ms→66.9、20 ms→50.2；当前工作点 15 ms（绿色）实测 66.4–66.9 fps。旧基线 80 ms 仅 12.5 fps。亮度代价：mean 80 ms≈184 → 15 ms≈25，需补光/增益；无法补光时可退回 20–25 ms（约 40–50 fps，仍远高于旧 12.5 fps）。</figcaption>
+  </figure>
+
+  <h3>6.9 下行指令频率实测</h3>
+  <figure class="fig">
+    <img src="figures_follow/fig8_tx_hz.png" alt="下行频率实测">
+    <figcaption><b>图 8　上位机→C 板指令发送频率（trace 内 <code>CommandSender.measured_hz</code>）。</b>旧 25 Hz 节流（每两帧发一次）实际 12.5 Hz；v2 的 100 Hz 两次实测 100.01 / 100.05 Hz（短测正常、0 发送错误）；v3 的 60 Hz 实测 60.00 / 58.48 Hz，满足 ≥60 Hz。100 Hz 长跑约 5 min 后 C 板 0x81 状态帧断流（固件文档要求 20–30 Hz），故默认降为 60 Hz。</figcaption>
+  </figure>
+</section>
+
+<!-- ============================================================ -->
+<section id="s7">
+  <h2><span class="no">7</span>已知问题与排查</h2>
+  <table>
+    <thead><tr><th>现象</th><th>根因</th><th>处理 / 预防</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><strong>控制环只有 ~18 fps、lat ≈ 68 ms、检测 3%、云台乱甩</strong>（16:57 运行 165703）</td>
+        <td>脚本用了系统 <code>python3</code>（没有 CUDA EP），ORT 回退 CPU；同时低帧率 + 丢检使锁定在 T1/T2/T4 间切换，云台按过期目标角甩动。旧版 <code>pkill python3.*</code> 也匹配不到 venv 里的 <code>python</code> 进程。</td>
+        <td><code>follow_test.sh</code> 默认 <code>source gpu_env.sh</code> + <code>--detector-device cuda</code>；进程清理改 <code>python[0-9.]*</code>。启动时确认日志打印 <code>检测设备: cuda</code> 且 <code>meta.detector.providers</code> 含 <code>CUDAExecutionProvider</code>。</td>
+      </tr>
+      <tr>
+        <td><strong>CUDA 不可用，报 <code>cuInit=999</code></strong></td>
+        <td><code>nvidia_uvm</code> 驱动状态异常（长时间运行/休眠后）</td>
+        <td>重启 <code>gnome-remote-desktop.service</code>，<code>modprobe -r nvidia_uvm &amp;&amp; modprobe nvidia_uvm</code>（sudo）；恢复后 CUDA EP 正常。</td>
+      </tr>
+      <tr>
+        <td><strong>云台不跟随：<code>state_yaw</code> 恒定或与 <code>yaw_cmd</code> 保持恒定静差（0.7°～9.3°）</strong>（17:01 / 17:14 / 17:17）</td>
+        <td>C 板固件只有左拨杆<strong>上档</strong>（<code>status_gimbal=2</code>，小陀螺+云台自瞄）才消费视觉 <code>yaw/pitch</code>；中档/下档为关闭/遥控。开环数据看起来“目标在动、指令在跟”，但云台反馈不动。</td>
+        <td>先确认云台“上档”再启动（清场、确认小陀螺安全）；通过 <code>state_yaw</code> 是否随 <code>yaw_cmd</code> 收敛判断，而不是只看 <code>status bit4</code>。17:01 的 0.68° 静差也提示执行侧存在死区/未收敛，需上档后复测。</td>
+      </tr>
+      <tr>
+        <td><strong>C 板 0x81 状态帧断流</strong>：<code>state</code> 冻结（−74.13°）、检测正常、上位机仍 100 Hz 发送</td>
+        <td>100 Hz 下行超过固件文档 20–30 Hz 要求；长跑约 5 min 后 C 板状态上报停止（被动读串口 0 字节；<code>serial_center.py</code> 返回 <code>status=0x00</code>）。</td>
+        <td>默认降为 60 Hz（仍 ≥60 Hz 目标）；恢复需重插 CH340 / 重启 C 板。若再次出现，检查 <code>/dev/ttyUSB0</code> 与内核日志。截稿时（18:32）<code>/dev/ttyUSB0</code> 不存在，需先恢复硬件连接。</td>
+      </tr>
+      <tr>
+        <td><strong>高频微抖</strong>：基线 dyaw RMS 1.13° / p95 1.58° / 最大 10.3°（换板）；v2 稳定窗 <code>|Δcmd|</code> p95 0.228°</td>
+        <td>低帧率/低曝光下 PnP 噪声 + 固定增益平滑放大；v2 的 <code>q=250/r=0.20/rate-gate=2</code> 让静止 <code>ω̂</code> 噪声穿过门限，被 35 ms lead 与 100 Hz 帧间外推放大成 0.2–0.4° 指令尖峰。</td>
+        <td>v3：<code>q 30 / r 0.30 / rate-gate 8</code>，静态不外推；实测 P(&gt;0.1°) 22%→6%、p95 0.228°→0.110°（图 3）。若仍抖可再降 <code>AA_KF_Q=15</code> / 提高 <code>AA_RATE_GATE=10</code>；同时保证补光提高检测命中率。</td>
+      </tr>
+      <tr>
+        <td><strong>锁 ID 频繁切换导致跟随抖动</strong>（17:24：25 s 内 16 次换锁，det 58%，state 2°–11° 抖，|Δcmd| p95 0.87°）</td>
+        <td>目标遮挡/换板/低曝光下丢检 → 超 <code>lock_grace 0.45 s</code> 后释放并重捕到另一块；每次切锁触发 <code>soft_reset</code>，产生阶跃指令。</td>
+        <td>此时任何 KF 参数都无法稳住：优先补光/提高曝光命中率，必要时缩短重捕窗口或改进锁定匹配（<code>target_lock.py</code>）。不要用该段数据评价平滑参数。</td>
+      </tr>
+      <tr>
+        <td><strong>15 ms 画面偏暗（mean≈25）</strong>，换角度/距离时丢检</td>
+        <td>曝光缩短 5.3×（80→15 ms），Gain 16 已到增益上限附近；当前依赖 3.81 m 小装甲板 + 红灯。</td>
+        <td>补光；或临时 <code>AA_EXPOSURE=20000 AA_FPS=55</code>（约 50 fps，lat 仍 ~15–20 ms）；不要用自适应曝光（会把帧率拖回 &lt;60）。</td>
+      </tr>
+      <tr>
+        <td><strong>TensorRT 首次构建极慢</strong></td>
+        <td><code>device=trt</code> 需首次构建 engine 缓存</td>
+        <td>当前用 <code>cuda</code>（ONNX Runtime CUDA EP）已达标；NX 上可按需选 <code>trt</code> 或 <code>cpu</code>。</td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ============================================================ -->
+<section id="s8">
+  <h2><span class="no">8</span>启动、监控与录制</h2>
+
+  <h3>8.1 启动前检查（30 秒）</h3>
+  <ol>
+    <li><strong>串口在线</strong>：<code>ls -l /dev/ttyUSB0</code>（或 <code>/dev/serial/by-id/</code> 下的 CH340 设备）存在；不存在则检查 USB/供电。</li>
+    <li><strong>GPU / ORT 可用</strong>：<code>source scripts/gpu_env.sh &amp;&amp; $PY -c "import onnxruntime as o; print(o.__version__, o.get_available_providers())"</code>，应包含 <code>CUDAExecutionProvider</code>。</li>
+    <li><strong>靶机与补光就位</strong>；确认 15 ms 下画面可辨认装甲板（否则用 20–25 ms 档）。</li>
+    <li><strong>清场并确认小陀螺安全</strong>，把左拨杆打到<strong>上档</strong>（云台自瞄）；本脚本恒不发弹。</li>
+  </ol>
+
+  <h3>8.2 在 Bruce 上启动跟随（推荐）</h3>
+  <pre><code>cd /home/bruce/autoaim/autoaim_competition
+./scripts/follow_test.sh</code></pre>
+  <p>脚本自动完成：停掉旧 <code>autoaim.live_*</code> 进程 → 确认串口 → 加载 GPU venv（<code>/opt/autoaim-gpu-venv</code> + <code>gpu_env.sh</code>）→ 停止时回中（<code>serial_center.py</code>；<code>SKIP_CENTER=1</code> 可跳过）→ 以无头模式启动 <code>live_simfire</code>（默认 <code>--no-display</code>，避免本机 <code>imshow</code> 拖慢控制环约 15 ms）→ 开启网页 MJPEG 预览 8090 → 写日志/trace：<br>
+  <code>/tmp/bruce_follow_&lt;YYYYmmdd_HHMMSS&gt;.log</code> 与 <code>..._trace.jsonl</code>，并更新软链 <code>/tmp/bruce_follow_latest.log</code>、<code>/tmp/bruce_follow_latest_trace.jsonl</code>。</p>
+  <div class="note">远程 SSH 启动同样一条命令即可：<code>ssh -i ~/.ssh/id_ed25519_chassis bruce@10.153.150.59 'cd /home/bruce/autoaim/autoaim_competition &amp;&amp; ./scripts/follow_test.sh'</code>（会前台运行；加 <code>-o ServerAliveInterval=20</code> 防断线）。</div>
+
+  <h3>8.3 看实时画面</h3>
+  <ul>
+    <li>在 Bruce 本机浏览器：<code>http://127.0.0.1:8090/a</code>（识别/跟随画面）、<code>http://127.0.0.1:8090/b</code>（模拟弹道叠加）。</li>
+    <li>在 Mac 上：先建端口隧道，再访问同样地址：
+      <pre><code>ssh -i ~/.ssh/id_ed25519_chassis -N -L 8090:127.0.0.1:8090 bruce@10.153.150.59</code></pre>
+      打开 <code>http://127.0.0.1:8090/a</code>。</li>
+    <li>需要 Bruce 桌面弹 OpenCV 双窗口：<code>AA_NO_DISPLAY=0 ./scripts/follow_test.sh</code>（会多占 ~15 ms/帧，建议只在调试画面时用）。</li>
+  </ul>
+
+  <h3>8.4 桌面图标</h3>
+  <p>Bruce 桌面的 <strong>“开始跟随测试”</strong> 与 <strong>“停止跟随测试”</strong> 两个图标仍可用，指向的就是同一份 <code>scripts/follow_test.sh</code> / <code>follow_test_stop.sh</code>（已同步 v3 参数）。不同之处：双击“开始”会开一个 gnome-terminal 窗口显示日志，但因为默认无头，<strong>不再弹 OpenCV 窗口</strong>，实时画面请看上面的 8090 网页地址。若想恢复本机窗口，可把启动命令改成 <code>AA_NO_DISPLAY=0 ./scripts/follow_test.sh</code>。</p>
+
+  <h3>8.5 停止</h3>
+  <pre><code>./scripts/follow_test_stop.sh        <span class="cm"># 或点桌面“停止跟随测试”，或前台终端 Ctrl+C</span></code></pre>
+  <p class="small">停止脚本会结束 <code>python* -m autoaim.live_*</code> 进程（含 GPU venv 的 <code>python</code>）；停止后观察终端是否打印 <code>cmd_tx stats</code> 与 trace 收尾。</p>
+
+  <h3>8.6 常用 A/B 与档位覆盖</h3>
+  <pre><code><span class="cm"># 回到 v2 参数（100 Hz / q250 / r0.20 / gate2）</span>
+AA_KF_Q=250 AA_KF_R=0.20 AA_RATE_GATE=2.0 AA_SEND_HZ=100 ./scripts/follow_test.sh
+
+<span class="cm"># 无补光：20 ms 曝光 @ 请求 55 fps</span>
+AA_EXPOSURE=20000 AA_FPS=55 ./scripts/follow_test.sh
+
+<span class="cm"># 单变量实验：只改 send_hz</span>
+AA_SEND_HZ=80 ./scripts/follow_test.sh
+
+<span class="cm"># 强制 CPU 复现回退（仅用于对比，不建议跟随）</span>
+PY=/usr/bin/python3 AA_DEVICE=cpu ./scripts/follow_test.sh</code></pre>
+
+  <h3>8.7 正式录 session（30 s 起，按契约出视频/指标/校验）</h3>
+  <pre><code>cd /home/bruce/autoaim/autoaim_competition
+source scripts/gpu_env.sh
+PYTHON="$PY" bash scripts/record_session.sh 20261222_small_3m_0_static_15ms_r01 exp 30</code></pre>
+  <ul>
+    <li><code>exp</code> profile 与 <code>follow_test.sh</code> 同一套 v3 参数（15 ms @70 fps、KF q30/r0.30、60 Hz、dist-alpha 0.08）。</li>
+    <li>产物：<code>data/2026-12-22/&lt;session_id&gt;/{raw/video.mp4, logs/live_follow.log, logs/live_follow.trace.jsonl, logs/live_follow_detail.log, metrics.json, metrics.csv, analysis.txt, meta.json, notes.md}</code>，并执行 <code>session_meta.py</code> / <code>analyze_session.py</code> / <code>verify_session.py</code>。</li>
+    <li>正式录制前确认：串口在线、左拨杆上档、补光、清场；录制中不要触碰相机/云台。</li>
+  </ul>
+
+  <h3>8.8 导出与 NX 复现</h3>
+  <pre><code>source scripts/gpu_env.sh
+PYTHON="$PY" bash scripts/export_experiment.sh
+<span class="cm"># → exports/experiment_20261222_follow/：experiment.yaml、competition_live.yaml、
+#   follow_test.sh、record_session.sh、follow_test_stop.sh、serial_center.py、
+#   autoaim_competition_weights-20261222.tar.gz、package.sha256</span></code></pre>
+  <p class="small">已同步到 Bruce <code>/opt/autoaim_export/experiment_20261222_follow/</code>（sha256 校验通过）。NX 复现时：解包权重 tar.gz → 核对 <code>weights/MANIFEST.txt</code> → 按需把 <code>detector.device</code> 改为 <code>trt</code>/<code>cpu</code> → 运行同名脚本。</p>
+</section>
+
+<!-- ============================================================ -->
+<section id="s9">
+  <h2><span class="no">9</span>测试与验收</h2>
+  <h3>9.1 自动化回归（本地 / Bruce 复测通过）</h3>
+  <table>
+    <thead><tr><th>测试文件</th><th>结果</th><th>覆盖点</th></tr></thead>
+    <tbody>
+      <tr><td><code>tests/test_all.py</code></td><td>71 / 71</td><td>配置默认（<code>send_hz=60</code>、内参裁剪、协议 v13 等）、KF 收敛/预测/重捕/低速不外推、CommandSender 外推与确定性时序</td></tr>
+      <tr><td><code>tests/test_simfire.py</code></td><td>23 / 23</td><td>模拟弹道 / 录制 trace 主线</td></tr>
+      <tr><td><code>tests/test_record.py</code></td><td>45 / 45</td><td>session 录制契约（G1/G2/G3/G5 门禁、meta/trace/视频一致性）</td></tr>
+      <tr><td><code>tests/test_improvements.py</code></td><td>77 / 77</td><td>链路改进项回归（偶发时序 flaky，单独重跑通过）</td></tr>
+      <tr><td><code>tests/test_aim_fixes.py</code></td><td>38 / 38</td><td>自瞄修复项</td></tr>
+      <tr><td><code>tests/test_metrics.py</code></td><td>127 / 127</td><td>指标统计</td></tr>
+    </tbody>
+  </table>
+
+  <h3>9.2 真机冒烟记录</h3>
+  <ul>
+    <li><strong>GPU 推理</strong>：CUDA EP p50 11.25 ms / p95 12.67 ms（≤19 ms 目标达成）；warmup ≈ 11.7 ms；后处理向量化。</li>
+    <li><strong>串口高频</strong>：合成靶 + 真实串口 5 s → <code>sent=497, measured_hz=100.01, max_interval=14.8 ms, send_errors=0</code>，MCU <code>fault=0</code>；v3 60 Hz 实测 60.00 Hz（图 8）。</li>
+    <li><strong>相机探测</strong>：15 ms→66.9 fps，12 ms→83.5，10 ms→91.0，20 ms→50.2（图 7）。</li>
+    <li><strong>云台回中</strong>：<code>scripts/serial_center.py</code>（yaw −1.43° / pitch +0.65° 实测收敛；启动脚本默认执行）。</li>
+    <li><strong>导出包</strong>：<code>sha256sum -c package.sha256</code> 通过；Bruce 仓库 / 导出目录已同步。</li>
+  </ul>
+
+  <h3>9.3 当前验收状态</h3>
+  <table>
+    <thead><tr><th>验收项</th><th>目标</th><th>现状</th></tr></thead>
+    <tbody>
+      <tr><td>控制环帧率</td><td>≥60 fps（相机与检测不成为瓶颈）</td><td><span class="tag good">达成</span>66.3 fps（17:17）</td></tr>
+      <tr><td>检测 + PnP 延迟</td><td>≤19 ms（p95）</td><td><span class="tag good">达成</span>lat p50 10.8 ms / p95 ≈ 11.9 ms</td></tr>
+      <tr><td>上位机→C 板下行频率</td><td>≥60 Hz 连续</td><td><span class="tag good">达成</span>60.00 Hz（100 Hz 长跑会断流，见 §7）</td></tr>
+      <tr><td>指令平滑（静态）</td><td>v2→v3 明显下降</td><td><span class="tag good">达成</span>|Δcmd| p95 0.228°→0.110°；P(&gt;0.1°) 22%→6%</td></tr>
+      <tr><td>安全（不发弹 / hold / 看门狗）</td><td>恒 fire=False；hold 250 ms；看门狗 300 ms</td><td><span class="tag good">达成</span>代码写死 + 日志验证</td></tr>
+      <tr><td>云台闭环跟随 & 实车抖动/命中率</td><td>state 跟随 cmd；静态 dyaw RMS ≤ 0.2°（录制契约门限）</td><td><span class="tag bad">待复测</span>需恢复串口并上档后录正式 session</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ============================================================ -->
+<section id="s10">
+  <h2><span class="no">10</span>附录</h2>
+
+  <h3>10.1 关键文件清单</h3>
+  <table>
+    <thead><tr><th>文件</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td><code>autoaim/command_tx.py</code></td><td>新增：<code>CommandSender</code> 固定节拍线程（60 Hz）、<code>publish_track / publish_hold / clear</code>、<code>stats()</code>（measured_hz / sent / send_errors / max_interval）</td></tr>
+      <tr><td><code>autoaim/yaw_filter.py</code></td><td>新增 <code>KalmanSmoother</code>（CV 卡尔曼，q/r/NIS/rate-gate/重捕）；旧 <code>YawSmoother</code>（alpha-beta）保留</td></tr>
+      <tr><td><code>autoaim/serial_link.py</code></td><td><code>send(..., force=False)</code>：force 时绕过低频节流；<code>state_at(t)</code> 历史状态</td></tr>
+      <tr><td><code>autoaim/live_simfire.py</code> / <code>live_follow.py</code></td><td>主循环接入 KF / CommandSender / lead 口径 / trace 字段（ext.cmd_tx、t_cap、lead_ms 等）</td></tr>
+      <tr><td><code>config/competition_live.yaml</code>、<code>competition.yaml</code>、<code>competition_fieldtest.yaml</code></td><td><code>send_hz: 60</code>；live 默认 <code>control.mode: follow</code>；<code>fire.enabled: false</code></td></tr>
+      <tr><td><code>config/experiment_20261222_follow.yaml</code></td><td>v3 实验快照（含全部实测依据与 legacy 基线注释）</td></tr>
+      <tr><td><code>scripts/follow_test.sh</code> / <code>follow_test_stop.sh</code> / <code>serial_center.py</code></td><td>一键跟随 / 停止 / 云台回中</td></tr>
+      <tr><td><code>scripts/record_session.sh</code> / <code>export_experiment.sh</code> / <code>package.sh</code> / <code>gpu_env.sh</code></td><td>正式录制（<code>exp</code> profile）、导出包构建、打包、GPU 环境注入</td></tr>
+      <tr><td><code>exports/experiment_20261222_follow/</code></td><td>导出包（<code>README.md</code>、<code>experiment.yaml</code>、权重 tar.gz、<code>package.sha256</code>、脚本副本）</td></tr>
+      <tr><td><code>docs/figures_follow/</code></td><td>本文档全部数据图 PNG（fig1–fig8，170 dpi）</td></tr>
+    </tbody>
+  </table>
+
+  <h3>10.2 trace 字段速查（每帧一行）</h3>
+  <table>
+    <thead><tr><th>字段</th><th>含义</th></tr></thead>
+    <tbody>
+      <tr><td><code>t</code>、<code>wall</code>、<code>t_cap</code></td><td>会话相对时间 (s)；该帧处理 wall time；曝光中点 wall time</td></tr>
+      <tr><td><code>state_yaw / state_pitch</code></td><td>C 板 0x81 回传的云台实际角（°）</td></tr>
+      <tr><td><code>yaw_raw / pitch_raw</code></td><td>PnP 解算并做云台角补偿后的目标角（°）</td></tr>
+      <tr><td><code>yaw_cmd / pitch_cmd</code></td><td>KF 滤波 + lead 外推（pitch 含弹道补偿）后的下发目标角（°）</td></tr>
+      <tr><td><code>dets</code> / <code>det_list</code></td><td>检出框数量 / 框列表（id、conf、cls、color、bbox、corners…）</td></tr>
+      <tr><td><code>lock</code> / <code>lock_switch</code></td><td>锁定目标 ID / 本帧是否发生切锁</td></tr>
+      <tr><td><code>status</code> / <code>fault</code></td><td>C 板状态字节（bit4=at_target 等）/ 故障码（0 正常；3 观测于停发看门狗生效）</td></tr>
+      <tr><td><code>loop_ms</code> / <code>lat_ms</code> / <code>age_ms</code></td><td>帧间周期 / 帧交付→检测+PnP 完成 / 曝光中点→完成</td></tr>
+      <tr><td><code>lead_y_ms</code> / <code>lead_p_ms</code></td><td>本帧 yaw/pitch 提前量（<code>max(lead_ms, age+link_ms)</code>）</td></tr>
+      <tr><td><code>tx</code> / <code>ext.cmd_tx</code></td><td>累计发送计数 / <code>{measured_hz, sent, last_interval_ms}</code></td></tr>
+      <tr><td><code>mean</code>、<code>exp_us</code>、<code>fps</code>、<code>hold</code></td><td>画面平均亮度、曝光 µs、当前 fps、是否处于丢检保持</td></tr>
+    </tbody>
+  </table>
+
+  <h3>10.3 本轮时间线</h3>
+  <ul>
+    <li><strong>16:09</strong>（160937）：80 ms / CPU / 12.5 fps 基线采样，闭环但慢且抖。</li>
+    <li><strong>16:57</strong>（165703）：跟随脚本以系统 python3 运行 → CPU 回退 → 18 fps / det 3% / 云台甩动；定位为 GPU venv 未加载 + pkill 不匹配。</li>
+    <li><strong>17:01</strong>（170156）：GPU + 15 ms + 100 Hz + KF q250 长跑 601 s；稳定锁定 118 s；253 s 起 C 板 0x81 断流。</li>
+    <li><strong>17:14 / 17:17 / 17:24</strong>：GPU 66 fps 级别短跑/长跑；确认延迟达标、v3 降噪有效；同时确认云台未消费视觉角（不在上档）与锁不稳定时的抖动。</li>
+    <li><strong>18:32</strong>：本文档成稿；当前 <code>/dev/ttyUSB0</code> 不存在，等待恢复 C 板连接后录正式 session。</li>
+  </ul>
+
+  <h3>10.4 数据与图表的可复现性</h3>
+  <p class="small">原始 trace 位于 Bruce <code>/tmp/bruce_follow_20261222_{160937,165703,170156,171416,171737,172407}_trace.jsonl</code>；本文统计与图由精简 CSV（每帧 20 个字段）离线生成。图 0 为手绘 SVG 架构图；图 1–8 为 matplotlib 170 dpi 输出，位于 <code>docs/figures_follow/</code>。数字四舍五入规则：fps/延迟保留 1 位小数，抖动/角度保留 3 位小数，频率保留 2 位小数。</p>
+</section>
+
+<footer>
+  重装自瞄跟随链路技术文档 · v3 · 2026-12-22 · 数据来源：Bruce 真机 trace（16:09—17:24）与本地代码 <code>deploy/autoaim_competition</code>。<br>
+  安全声明：本链路在 follow 档恒 <code>fire=False</code>，所有“模拟弹道/命中”仅用于 <code>/b</code> 预览与 trace 审计，不驱动真实发射机构；实弹仅在另行显式启用 <code>--fire</code>、<code>--armed</code>（30 s TTL）+ 清场 + 安全员时由 <code>safety</code> 门控，本脚本不提供该路径。
+</footer>
+
+</main>
+</body>
+</html>

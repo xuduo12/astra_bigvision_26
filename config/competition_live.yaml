@@ -1,0 +1,178 @@
+# 真机配置：大恒 + ONNX + 真实串口；权重路径按本机修改
+camera:
+  driver: daheng
+  width: 640
+  height: 640
+  offset_x: 320
+  offset_y: 192
+  exposure_us: 9000
+  gain: 16
+  fps: 100
+  awb_auto: true
+# 内参单一真源 = deploy/hero_autoaim_real/config/camera_intrinsics.yaml 的 hero_mer139_8mm
+# （2026-12-09 两场合并 38 视角：fx=fy=1301.3619, cx=648.7832, cy=510.6067, RMS 0.649 px）。
+# 相机以 640×640 ROI 取流（OffsetX=320, OffsetY=192）：裁剪不改变焦距与畸变系数，
+# 只把主点平移 → cx_roi = cx - OffsetX = 328.7832，cy_roi = cy - OffsetY = 318.6067。
+# 禁止在这里放第二套标定（旧值 1268.97/339.14 来自上一代仓的另一台相机，会让中心偏 0.48°、
+# 7 m 距离偏 -174 mm）。判据：tests/test_all.py「live ROI 内参 = 全幅内参裁剪」+ repo_doctor C16。
+full_frame_intrinsics: {width: 1280, height: 1024, fx: 1301.3619, fy: 1301.3619, cx: 648.7832, cy: 510.6067,
+                       k1: -0.081795, k2: 0.125403, p1: -0.008215, p2: 0.001897}
+intrinsics: {width: 640, height: 640, fx: 1301.3619, fy: 1301.3619, cx: 328.7832, cy: 318.6067,
+             k1: -0.081795, k2: 0.125403, p1: -0.008215, p2: 0.001897}
+extrinsics:
+  R: [0, 0, 1, -1, 0, 0, 0, -1, 0]
+  t: [0.10, 0.0, 0.0]
+  boresight_yaw_deg: 0.0
+  boresight_pitch_deg: 0.0
+armor: {width: 0.133797, height: 0.052081}
+detector:
+  backend: onnx
+  model_path: ../../models/rm4pt/rm4pt_best.onnx
+  imgsz: 640
+  conf: 0.25
+  iou: 0.45
+  color: null
+  # 推理设备：cpu | cuda | trt（trt=TensorRT EP FP16+engine cache）。不支持时自动回退 CPU。
+  device: cuda
+  # [2026-12-23 真车迁移 P1] 曝光感知去模糊 + 角点精修前端（autoaim/real_vision.py）
+  #   enable=false（默认）：原样返回底层检测器、零开销、行为等价旧链路；
+  #   仅在离线回放/台架验证通过后逐级打开；不改 PnP/跟踪/安全门/开火逻辑。
+  live_deblur:
+    enable: true          # 2026-12-24：开启曝光感知模糊 ROI 反卷积 + 角点精修
+    deblur: true          # false = 只开角点直线精修（分级放量 A 档；不改图像）
+    mode: rl              # rl | wiener
+    nsr: 0.02             # Wiener 正则（噪声/信号功率比）
+    rl_iters: 6           # ROI 上 RL 迭代次数
+    exposure: uniform     # uniform | coded（编码曝光需频闪快门硬件，迁移前勿开）
+    code: c21
+    min_blur_px: 8.0      # 低于此值只做角点精修（不反卷积；benchtool 见 docs 迁移路线）
+    max_blur_px: 24.0     # 高于此值认为先验失真，回退原检测
+    max_age_s: 0.20       # 两帧先验间隔上限
+    max_speed_px_s: 6000.0
+    roi_margin: 0.65
+    roi_pad_px: 20.0
+    min_roi_px: 40
+    refine_corners: true  # 亮度域 50% 上升沿 + TLS 直线拟合角点精修（带守卫）
+    refine_after_deblur: false  # 反卷积后跳过 50% 上升沿精修（RL 振铃会偏置交点）
+    refine_min_edge_px: 24.0
+    refine_half_width: 6.0
+    refine_max_shift_px: 6.0
+    refine_max_area_ratio: 1.25
+    default_exposure_s: 0.0
+
+ballistics: {v0: 12.0, k_drag: 0.0047718, mass: 0.041, g: 9.81, launch_delay_s: 0.165, pre_fire_s: 0.122}   # 41g/42.5mm/v0=12m/s 实弹标定
+fire:
+  enabled: false
+  max_yaw_deg: 90.0
+  min_pitch_deg: -30.0
+  max_pitch_deg: 45.0
+  heat_q0: 300
+  heat_q2: 500
+  cool_per_s: 100
+  shot_heat: 100
+  sustain_s: 4.0
+  # 与固件 at_target 0.1° 对齐；重装稳态残差 ~0.1°，用 0.05 可能永不发弹
+  pitch_tol_deg: 0.1
+  yaw_tol_deg: 0.1
+  feedback_fresh_s: 0.5
+  cooldown_s: 1.0
+  quantize_10hz: true
+  # [2026-12-22 真实栈整改 F3] 开火“对准判据”选择（安全门本身不变）：
+  #   firmware（默认/旧行为）= 编码器 vs 当前解算，两轴各 ≤ pitch_tol_deg/yaw_tol_deg（0.1°，
+  #     对齐固件 at_target）。但 25 Hz 阶梯指令下 |编码器−指令| 呈 rate×(0~40 ms) 锯齿，运动
+  #     目标几乎恒 N（实测 highfps/balanced/dynamic 全 at=N，static 才 at=Y；SIM_RESULTS §5.2）。
+  #   hit_window = 预测 impact 时刻脱靶量(mm) ≤ 半板+弹丸半径（见 pipeline.predict_hit_window）。
+  #   ⚠ 只在 --fire + --armed 同时给出时可能发弹（fire.enabled 保持 false；follow 档不发）。
+  #   回退：删掉 gate_mode 或改回 firmware（其余 --fire/--armed/TTL/热量/看门狗/新鲜度不变）。
+  gate_mode: hit_window
+  # 命中窗口 = hit_window_scale × (装甲半宽/半高 + 弹丸半径)；1.0 = 半板+弹丸半径原值，<1 更保守
+  hit_window_scale: 1.0
+  bullet_radius_mm: 21.25    # 42 mm 弹丸半径（diameter 42.5 mm / 2）
+power: {cap_w: 50, buffer_j: 60, pre_s: 0.12, fire_s: 0.04, post_s: 0.18,
+        chassis_limit_in_window: 5, chassis_powered_in_auto: true}
+# 下行指令：100 Hz（≥60 Hz）。串口 100Hz 状态帧/固件控制环 100Hz 同节拍；
+# 由 autoaim/command_tx.py 独立线程定拍下发（live_follow / live_simfire），
+# 检测帧率低于 60 fps 时帧间用 KF 角速度外推连续发送，不再受 25 Hz 限速。
+# 2026-12-25 22:47 实测复核：C 板上行反馈与下行增量都是 rad×1e-4（1 LSB=0.0057296°）。
+#   实测 raw 10908 对应真机俯仰 62.5°；同一段运动里视觉像素相对角变化 5.54°，而 raw 只变 870（deg1000 口径仅 0.87°）→ rad 才是物理单位。
+#   angle_unit 必须保持 rad；改 deg1000 会让下发增量放大 5.73 倍、状态读数缩小 5.73 倍 → 俯仰环路增益 5.73 倍失稳、顶到限位。
+# 2026-12-24 04:49: 最新电控固件上下行均已为 rad×1e-4（1 LSB=1e-4 rad），两个临时补偿系数恢复 1.0
+serial: {port: auto, baud: 115200, protocol: v13, send_hz: 60, dry_run: false, double_send: false, angle_unit: rad, angle_mode: abs, delta_resync_s: 0.0, state_pitch_scale: 1.0, pitch_tx_scale: 1.0}   # 2026-12-25 夜迁移：angle_mode=delta→abs（下行帧直接带绝对目标角 rad×1e-4，C 板自己做位置闭环不再累加）；主机中心伺服用 AbsTargetAccumulator 累计绝对目标 + 100Hz DeltaPacer 摊平下发，首帧/停发>0.25s 按当前 0x81 反馈无扰重同步。delta_resync_s 仅 delta 模式用（已不生效）
+planner:
+  enable: true
+  enable_dp: true
+  first_shot_bias_yaw_deg: 0.0
+  first_shot_bias_pitch_deg: 0.0
+  bias_limit_deg: 1.5
+  bias_gain: 0.6
+  v0_gain: 0.5
+  v0_min: 14.0
+  v0_max: 17.0
+  spinup_s: 0.6
+  track_age_s: 0.2
+  settle_frames: 3
+  dp_cost: 0.15
+  dp_horizon: 3
+  dp_learn: 0.5
+  # 15m 实弹实测（2026-12-17，20 发）：σ_yaw=0.327° / σ_pitch=0.391°；
+  # 原标量 dp_sigma=0.15° 比实测小 0.46×，DP 会高估命中率（已改为各向异性实测值）
+  dp_sigma_yaw_deg: 0.327
+  dp_sigma_pitch_deg: 0.391
+  # 初始偏差 = 15m 弹群质心相对装甲中心偏移的补偿量（瞄准指令加量，pitch 正=抬高）：
+  # 实测偏低 40.4 mm（pitch −0.1542°，单侧 p≈0.04）；横向 −13.7 mm 仅 0.7σ_mean 不显著，保持 0
+  bias_init_yaw_deg: 0.0
+  bias_init_pitch_deg: 0.154
+  v0: 15.0
+trajectory:
+  observe_s: 0.45            # 观测窗下限（近距）；有效窗口见 observe_margin_s 自适应
+  observe_margin_s: 0.15     # 窗口 = max(observe_s, launch_delay + flight_s + margin)：15m → 1.34 s
+  synthetic_inject: false
+  min_area: 3
+  max_area: 200
+  impact_min_area: 25
+  max_fit_rmse_px: 6.0
+world: {yaw_deg: 0.0, distance_m: 4.0, yaw_rate_dps: 0.0}
+control: {mode: follow}   # 实车默认跟随；拨到自瞄档时用 --mode auto 启动
+pnp:
+  rms_soft_px: 1.0
+  rms_reject_px: 2.0
+  allow_bbox_fallback: true
+  min_quad_area: 30.0
+  yaw_sign: -1.0   # 2026-12-24 02:49 实测回退：+1 时目标在右侧(u大)给出正 yaw→向左转，目标立刻出画；-1 才是负反馈
+  # [2026-12-22 真实栈整改 F2] PnP 注入的云台角时刻：
+  #   proc（默认/旧行为）= 循环顶 link.state()（处理时刻角），帧龄 100–140 ms 内的云台运动
+  #     会被混进目标角（SIM_RESULTS §5.3 方向性证据）；
+  #   exp = 曝光时刻 link.state_at(frame.stamp)（live_follow.py 同款）。
+  #   无历史/异常自动回退 proc 并记一次 pnp_gimbal_fallback 事件。回退：删掉或改回 proc。
+  gimbal_time: exp
+  gimbal_max_age_s: 0.25     # 最近历史样本离曝光时刻超过此值 → 回退 proc（防止拿陈旧状态）
+tracker:
+  q: 8.0
+  r: 0.5
+  gate_chi2: 9.21
+  max_predict: 0.5
+  lowq_r_scale: 2.0
+  r_tiers: [[3.0, 0.15], [6.0, 0.3], [1e9, 0.6]]
+predictor:
+  max_iters: 5
+  converge_s: 0.0005
+  # [2026-12-22 真实栈整改 F1] 提前量口径：
+  #   full（默认/旧行为）= pre_fire(0.122)+launch_delay(0.165)+ToF，把“开火→出膛”延迟也算进
+  #     提前量；但该延迟内云台仍连续跟踪 → 运动目标系统过提前 0.287 s·ω（1 m/s@3 m ≈ 5.5°；
+  #     仿真 full vs tof：命中 6.7% vs 61.7%，SIM_RESULTS §5.1）。
+  #   tof（本文件启用）= 只含飞行时间（物理自洽），开火延迟交给 hit_window 的 impact 预测。
+  #   回退：删掉 lead_mode 或改回 full（Aim.t_lead_s 随口径变化，t_impact_s 始终是完整账本）。
+  lead_mode: tof
+entity:
+  enable: true
+  gate_deg: 4.0
+  dist_gate_m: 0.8
+  confirm_frames: 3
+  max_age_s: 0.6
+  require_color_confirm: false
+  enemy_color: red
+logging:
+  health_every_s: 5.0
+  trace_every: 5
+  ballistics_ledger: /tmp/ballistics_ledger.jsonl
+  events: ""   # 空=与 trace 同目录同名 .events.jsonl

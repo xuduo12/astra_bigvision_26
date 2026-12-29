@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>写实装甲板仿真与运动去模糊 · 创新成果技术文档 · 2026-12-23</title>
+<style>
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:#e8edf4;color:#1e293b;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;font-size:15px;line-height:1.86;-webkit-font-smoothing:antialiased}
+  .page{max-width:1020px;margin:0 auto;background:#fff;padding:60px 72px 54px;box-shadow:0 12px 44px rgba(15,23,42,.10)}
+  @media (max-width:780px){.page{padding:26px 18px}}
+  .eyebrow{font-size:12px;letter-spacing:.16em;color:#2563eb;font-weight:700;text-transform:uppercase}
+  h1{font-size:34px;line-height:1.32;letter-spacing:.3px;margin:10px 0 8px;color:#0f172a}
+  .subtitle{font-size:14.5px;color:#64748b;margin:0 0 20px}
+  .meta-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:11px;margin:20px 0 8px}
+  .meta-grid > div{border:1px solid #e2e8f0;border-radius:10px;padding:9px 12px;background:#f8fafc}
+  .meta-grid span{display:block;font-size:11px;color:#94a3b8;letter-spacing:.03em}
+  .meta-grid b{display:block;font-size:13px;color:#0f172a;font-weight:600;margin-top:2px;line-height:1.5}
+  .toc{background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:12px 20px 14px;margin:26px 0 6px}
+  .toc h2{border:0;padding:0;margin:2px 0 4px;font-size:13px;color:#64748b;letter-spacing:.1em}
+  .toc ol{columns:2;column-gap:40px;margin:4px 0 0;padding-left:20px;font-size:13.3px;line-height:1.95}
+  .toc a{color:#334155;text-decoration:none;border-bottom:1px dotted #cbd5e1}
+  .toc a:hover{color:#2563eb;border-color:#2563eb}
+  h2{font-size:23px;margin:46px 0 14px;color:#0f172a;letter-spacing:.2px;display:flex;align-items:center;gap:10px}
+  h2 .no{flex:0 0 auto;display:inline-flex;width:32px;height:30px;align-items:center;justify-content:center;background:#1d4ed8;color:#fff;border-radius:8px;font-size:14px;font-weight:700}
+  h3{font-size:16.5px;margin:26px 0 8px;color:#0f172a;border-left:4px solid #bfdbfe;padding-left:10px;line-height:1.5}
+  p{margin:8px 0 12px}
+  ul,ol{margin:8px 0 14px;padding-left:24px}
+  li{margin:4px 0}
+  strong{color:#0f172a}
+  code{font-family:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;font-size:12.4px;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:4px;padding:1px 5px;color:#0f172a;word-break:break-word}
+  pre{background:#0f172a;color:#e2e8f0;border-radius:10px;padding:13px 17px;overflow-x:auto;font-size:12.6px;line-height:1.72;margin:10px 0 16px}
+  pre code{background:none;border:0;color:inherit;padding:0;font-size:inherit}
+  table{width:100%;border-collapse:collapse;margin:10px 0 18px;font-size:13.1px;line-height:1.62}
+  th,td{border:1px solid #e2e8f0;padding:7px 10px;vertical-align:top;text-align:left}
+  th{background:#f1f5f9;color:#0f172a;font-weight:600;white-space:nowrap}
+  tr:nth-child(even) td{background:#fafcff}
+  td code{font-size:11.8px}
+  .note,.warn,.ok,.danger{border-left:4px solid;border-radius:0 8px 8px 0;padding:10px 14px;margin:12px 0 16px;font-size:13.5px;line-height:1.76}
+  .note{background:#eff6ff;border-color:#3b82f6}
+  .warn{background:#fffbeb;border-color:#f59e0b}
+  .ok{background:#ecfdf5;border-color:#10b981}
+  .danger{background:#fef2f2;border-color:#ef4444}
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:13px;margin:18px 0 8px}
+  .kpi{border:1px solid #e2e8f0;border-radius:12px;padding:13px 16px;background:linear-gradient(180deg,#f8fafc,#fff)}
+  .kpi .v{font-size:26px;font-weight:700;color:#1d4ed8;letter-spacing:.4px;line-height:1.3}
+  .kpi .l{font-size:11.8px;color:#64748b;margin-top:1px;line-height:1.5}
+  figure.fig{margin:22px 0 26px;padding:0}
+  figure.fig img{width:100%;display:block;border:1px solid #e2e8f0;border-radius:10px;background:#fff}
+  figure.fig.half{max-width:640px}
+  figcaption{font-size:12.8px;color:#64748b;margin-top:8px;line-height:1.7}
+  figcaption b{color:#1d4ed8}
+  figure.arch{margin:16px 0 8px;border:1px solid #e2e8f0;border-radius:12px;padding:12px 10px 6px;background:#fcfdff}
+  figcaption.archcap{font-size:12.8px;color:#64748b;margin:4px 6px 4px;line-height:1.7}
+  .formula{background:#f8fafc;border:1px dashed #cbd5e1;border-radius:8px;padding:9px 14px;font-family:"SFMono-Regular",Consolas,Menlo,monospace;font-size:12.6px;color:#0f172a;line-height:1.85;margin:8px 0 14px;overflow-x:auto}
+  .small{font-size:12.4px;color:#64748b}
+  .tag{display:inline-block;font-size:11.2px;padding:0 8px;border-radius:999px;background:#e0e7ff;color:#3730a3;border:1px solid #c7d2fe;margin-right:5px;line-height:1.7}
+  .tag.good{background:#dcfce7;color:#166534;border-color:#86efac}
+  .tag.bad{background:#fee2e2;color:#991b1b;border-color:#fca5a5}
+  .tag.mid{background:#fef3c7;color:#92400e;border-color:#fcd34d}
+  footer{margin-top:46px;padding-top:14px;border-top:1px solid #e2e8f0;font-size:12.2px;color:#94a3b8;line-height:1.85}
+  hr{border:0;border-top:1px solid #e2e8f0;margin:26px 0}
+  @media print{
+    body{background:#fff}
+    .page{box-shadow:none;padding:18px 6px;max-width:none}
+    h2{page-break-after:avoid}
+    figure,table,.pre{page-break-inside:avoid}
+    .toc{page-break-inside:avoid}
+  }
+</style>
+</head>
+<body>
+<main class="page">
+
+<header class="cover">
+  <div class="eyebrow">Technical Document · Innovation Results · v1</div>
+  <h1>写实装甲板仿真与运动去模糊<br>创新成果技术文档</h1>
+  <p class="subtitle">写实装甲板程序化建模 · 模糊不变角点检测 · 编码曝光与仿射轨迹时空先验 · 非刚性多帧融合与曝光内 dense flow　｜　代码基线：<code>deploy/autoaim_competition</code>　｜　日期：2026-12-23</p>
+  <div class="meta-grid">
+    <div><span>研究范围</span><b>RoboMaster 重装自瞄仿真（3 m 靶位 / 4 板 / 60 fps / 15 ms 曝光）</b></div>
+    <div><span>核心方法</span><b>写实贴图 + 亮度域检测 + 编码曝光 + 轨迹时空 RL + TPS 多帧</b></div>
+    <div><span>验证方式</span><b>5 套回归全通过 · 同 seed 可复现 · 闭环 SSE 统计</b></div>
+    <div><span>安全边界</span><b>纯离线数值/图像仿真，不连接相机/串口/机器人，不发实弹</b></div>
+  </div>
+</header>
+
+<div class="kpis">
+  <div class="kpi"><div class="v">63/63</div><div class="l">去模糊回归通过（另 4 套共 186 项全通过）</div></div>
+  <div class="kpi"><div class="v">2.0 px</div><div class="l">写实装甲板清晰检出角点 RMS（8 px 模糊 2.05 px）</div></div>
+  <div class="kpi"><div class="v">1.71 px</div><div class="l">闭环角点 RMS：c21 编码 + 轨迹先验（均匀 RL 3.39 px）</div></div>
+  <div class="kpi"><div class="v">1.000</div><div class="l">10 组配置视场内检出率全部为 1，命中 4/4 不降</div></div>
+</div>
+
+<nav class="toc">
+  <h2>目录</h2>
+  <ol>
+    <li><a href="#s1">问题定义与总体思路</a></li>
+    <li><a href="#s2">创新一：写实装甲板程序化建模与双视图渲染</a></li>
+    <li><a href="#s3">创新二：模糊不变的角点检测器</a></li>
+    <li><a href="#s4">创新三：单梯度瓣残余模糊度量</a></li>
+    <li><a href="#s5">创新四：编码曝光与仿射轨迹时空反卷积</a></li>
+    <li><a href="#s6">创新五：非刚性多帧融合与曝光内 dense flow</a></li>
+    <li><a href="#s7">工程实现与实时交互</a></li>
+    <li><a href="#s8">验证、回归与复现</a></li>
+    <li><a href="#s9">创新定位、局限与后续</a></li>
+    <li><a href="#appx">附录：文件清单与指标定义</a></li>
+  </ol>
+</nav>
+
+<h2 id="s1"><span class="no">1</span>问题定义与总体思路</h2>
+<p>此前模拟器中的装甲板是“纯红矩形 + 两条白线 + 数字”的示意性画法，与实际 RoboMaster 装甲板的观感差距很大；同时它带来的评测偏差是双重的：<strong>视觉上不像</strong>（缺少磨砂面板、倒角金属边、螺丝、LED 灯条与光晕），<strong>算法上不真实</strong>（旧检测器依赖“红色显著度阈值 + 多边形逼近”，在真实纹理上极易失效；运动模糊下的误差主要来自角点定位而非漏检）。</p>
+<p>本轮工作围绕“<strong>把仿真做到接近实拍、并让算法在写实条件下可评测</strong>”展开，形成五项可独立复现的创新：写实建模、模糊不变检测、残余模糊度量、编码曝光/轨迹先验复原、非刚性多帧融合与曝光内 dense flow，并全部接入实时交互模拟器形成闭环统计。</p>
+
+<table>
+  <tr><th>#</th><th>创新点</th><th>解决的问题</th><th>关键证据</th></tr>
+  <tr><td>1</td><td>写实装甲板程序化贴图 + 2D/3D 双视图渲染</td><td>仿真观感与真实图片差距大，无法做写实检测评测</td><td>面板占比 0.848、白编号 0.143、LED 0.105、光晕峰值 156；0.63 s 生成 4 张</td></tr>
+  <tr><td>2</td><td>亮度域自适应 50% 电平 + 轮廓 TLS 直线拟合检测</td><td>旧红阈值检测器在写实纹理下失效；模糊与倒角使角点漂移</td><td>清晰板 RMS 2.01 px；8 px 模糊 2.05 px；10 px 流水线 2.39→1.80 px</td></tr>
+  <tr><td>3</td><td>单梯度瓣 10–90% 质量宽度 / 盒式等效 <code>w50</code></td><td>旧 50% 斜率宽度对 RL 过冲与板面纹理不稳健</td><td>模糊 9.16 → 复原 4.79 px；闭环 5.70 → 5.07 px</td></tr>
+  <tr><td>4</td><td>编码曝光 + 仿射轨迹时空 Richardson-Lucy 先验</td><td>均匀曝光 PSF 可逆性受限；直线状 PSF 无法描述旋转/缩放拖尾</td><td>c21_rl <code>w50</code> 4.23 vs 均匀 5.05；c21_traj RMS 1.71 vs 均匀 RL 3.39</td></tr>
+  <tr><td>5</td><td>TPS 非刚性多帧融合 + 曝光内 dense flow 时空重建</td><td>帧间非刚性形变、离群帧、曝光内空间变化运动场</td><td>TPS 融合 0.733 vs 相似 1.171 px；多帧闭环中位 RMS 2.30 px</td></tr>
+</table>
+
+<h2 id="s2"><span class="no">2</span>创新一：写实装甲板程序化建模与双视图渲染</h2>
+
+<h3>2.1 部件构成与物理细节</h3>
+<p>新增 <code>autoaim/armor_art.py</code>，在固定 seed 下程序化生成宽 720 px 的贴图（可复现），红/蓝两队使用不同调色板 <code>TEAM_PALETTES</code>：</p>
+<table>
+  <tr><th>部件</th><th>物理细节</th><th>程序化实现</th><th>可测特征（默认红 5 号板）</th></tr>
+  <tr><td>面板</td><td>深灰磨砂金属，受光渐变，细颗粒，拉丝，划痕与污渍</td><td>RGB(58,60,65) 基底、低频光照、细粒度 grain、横向 brush、低频 stain 与随机划痕</td><td>暗色占比 0.848</td></tr>
+  <tr><td>轮廓</td><td>四角倒角八边形 + 外圈倒角金属边 + 内凹缝线</td><td>倒角 6.5% 板高；外缘 3.2% 高亮边 + <code>rim</code> 受光随左上→右下渐变</td><td>四边形检测对倒角不内缩（minAreaRect）</td></tr>
+  <tr><td>螺丝</td><td>四角内六角沉孔螺丝</td><td>ROI 掩膜合成：沉孔阴影、外圈高光、内六角暗孔</td><td>不进入外轮廓掩膜</td></tr>
+  <tr><td>编号</td><td>中央大号白色队伍编号</td><td><code>HERSHEY_DUPLEX</code>，按 0.78H / 0.46W 自动取最大字号；投影底影 + 轻微“做旧”</td><td>白色像素占比 0.143</td></tr>
+  <tr><td>LED 灯条</td><td>左右竖向灯带，白黄→橙红渐变，6 颗灯珠，外溢光晕</td><td>暗色外壳 + 6 灯珠亮度调制；1/4 分辨率两档高斯模糊生成独立 <code>glow</code> 层，RGB 与发光层加色叠加</td><td>橙红占比 0.105；<code>glow_max</code>=156</td></tr>
+</table>
+
+<h3>2.2 渲染管线：2D 相机透视 + 3D 靶板材质</h3>
+<ul>
+  <li><strong>几何一致性</strong>：贴图物理宽高比固定为 <strong>2.57</strong>（与 <code>league_sim.PLATE_SIZES</code>：大板 0.220×0.110 m、小板 0.1338×0.0521 m 对应），不随投影长宽比变形；输入四边形按图像几何（<code>min(x+y)</code> 左上、<code>max(x−y)</code> 右上、<code>max(x+y)</code> 右下、<code>min(x−y)</code> 左下）摆正，保证编号始终正立。</li>
+  <li><strong>贴图留边</strong>：<code>pad_x=0.075W</code>、<code>pad_y=0.075H</code>，为 LED 光晕预留透明区，且不改变板体几何四边形。</li>
+  <li><strong>2D 相机视图</strong>：用 <code>rgba</code>（透明底 + 光晕 alpha）贴图做透视变换 <code>cv2.warpPerspective</code>；小目标（&lt;260 px）先做 2× 超采样再 <code>INTER_AREA</code> 缩小，抗锯齿；叠加轻量径向暗角与颗粒噪声（HUD 之下）。</li>
+  <li><strong>3D 靶板</strong>：Three.js 用 <code>surface</code>（不透明合成）与 <code>emissive</code>（发光部件）两张贴图材质，<code>emissiveIntensity</code> 0.55，LED 与编号自发光；取消旧的纯色材质与独立 LED 几何条。</li>
+  <li><strong>多级纹理缓存</strong>：<code>_make_texture</code> 生成 96/160/256/384/512/768/1024 阶梯的 <code>levels</code>，按目标像素宽度 ≈2.4× 选用，避免每帧重采样；同一队/号码/宽高比/seed 贴图全局缓存。</li>
+  <li><strong>对外接口</strong>：<code>GET /api/plate_texture?n=&amp;kind=surface|emissive|rgba&amp;aspect=&amp;team=</code> 返回 PNG（带缓存头）。</li>
+</ul>
+
+<figure class="fig">
+  <img src="hero_sim/hero_view_realistic_plate.png" alt="写实装甲板全景">
+  <figcaption><b>图 1　写实装甲板接入后的模拟器全景。</b>左侧为 2D 相机视图（透视 RGBA 贴图 + 透明光晕 + 暗角/颗粒），右侧为 3D 靶板（surface/emissive 材质），下方面板为去模糊对比与实时指标。</figcaption>
+</figure>
+
+<figure class="fig half">
+  <img src="hero_sim/hero_view_realistic_plate_zoom.png" alt="写实装甲板特写">
+  <figcaption><b>图 2　装甲板板面特写。</b>可辨认深灰磨砂面板、倒角金属边、四角内六角螺丝、中央大号白色编号、左右 LED 灯条灯珠与橙红光晕。</figcaption>
+</figure>
+
+<h3>2.3 工程表现</h3>
+<p>实测（Apple Silicon，Python 3.11，OpenCV）：4 张不同号码/宽高比贴图生成 ≈0.63 s（一次性缓存）；单次 <code>draw_plate</code> ≈1.2–4 ms；贴图生成只在所需号码首次出现时发生，闭环运行不产生“每帧重画贴图”的开销。</p>
+
+<h2 id="s3"><span class="no">3</span>创新二：模糊不变的角点检测器</h2>
+
+<h3>3.1 旧方法为何失效</h3>
+<p>旧检测器 <code>detect_plate_quad</code> 只在“红色显著度”（<code>r&gt;74 且 r−g&gt;26、r−b&gt;26</code>）上做阈值，随后 <code>approxPolyDP</code> 取四边形。对写实板而言：面板是深灰，红色像素零星来自 LED 灯条，连通域不成立；即便勉强出轮廓，倒角八边形 + 运动模糊会让多边形逼近的角点系统内缩且不稳定。</p>
+
+<h3>3.2 算法流程</h3>
+<ol>
+  <li><strong>亮度域与噪声估计</strong>：<code>lum = 0.114B + 0.587G + 0.299R</code>；四周带 <code>bw = clip(min(H,W)//24, 2, 4)</code> 像素中值 <code>bg</code> 与 MAD 噪声 <code>noise</code>；粗阈值 <code>thr0 = bg + clip(2.4·noise+3.5, 5.5, 16)</code>。</li>
+  <li><strong>自适应 50% 外缘电平</strong>：对粗掩膜（开 3×3、闭 5×5）做距离变换，取 <code>1.5 ≤ dt ≤ 4.0</code> 的“外缘环带”亮度中值 <code>edge_level</code>；若 <code>edge_level−bg ≥ 8</code>，阈值取
+    <div class="formula">thr = bg + 0.5 · (edge_level − bg)　（裁剪到 [thr0, bg+0.75·(edge_level−bg)]）</div>
+    该电平即模糊阶跃的 50% 交点，是后续“模糊不变性”的落点。</li>
+  <li><strong>粗四边形</strong>：阈值化 → 开/闭 → 最大连通域 → <code>cv2.minAreaRect</code> 最小外接旋转矩形给出初始四边形 <code>q0</code>（倒角/圆角不内缩；细长率 &gt;8 时转旧红板回退路径）。</li>
+  <li><strong>轮廓 TLS 直线拟合</strong>：对每条初始边 <code>e</code>，选轮廓边界点中满足“法向距离 ≤ max(2.5, 0.10·最短边)”且切向参数 <code>t∈[0.10, 0.90]</code> 的点；以 Cauchy 核 IRLS 求总体最小二乘直线；四条直线相邻求交得到角点；不满足一致性校验（<code>_quad_ok</code>）时回退亮度剖面整边修边或旧红板逻辑。</li>
+</ol>
+
+<h3>3.3 为什么原始（未复原）模糊帧也能检出</h3>
+<p>“识别到”与“识别得准”是两件事。原始帧每帧都能检出，源自两层几何不变性：</p>
+<ul>
+  <li><strong>50% 电平交点对对称模糊不变</strong>：阶跃边缘被对称核卷积为斜坡，斜坡的半高电平位置严格等于原边线位置，与模糊核长度无关。检测器阈值恰好锁在 <code>bg + 0.5·(edge_level−bg)</code>，因此二值轮廓不会因模糊系统性外扩或内缩，只是沿边出现像素级抖动。</li>
+  <li><strong>只用边中段做鲁棒平均</strong>：每条边由上百个轮廓点拟合（误差按 1/√N 衰减），且 <code>t∈[0.10,0.90]</code> 把被模糊抹圆/磨掉的四角与四角倒角区域排除在拟合之外；内部白数字、LED 灯条、螺丝从不进入外轮廓掩膜。</li>
+</ul>
+<p>当前工况下这与尺度也有关：3 m 处大板宽约 180 px，15 ms 曝光下模糊长度约 5–10 px，仅占短边 5–10%，未到连通域断裂或轮廓形状失真的程度。模糊真正伤害的是<strong>角点精度</strong>与<strong>等效锐度</strong>，以及在更长曝光/更远更小目标/低对比/强噪声下的检出余量——这正是复原环节（第 4、5 节）要解决的。</p>
+
+<figure class="arch">
+  <svg viewBox="0 0 680 330" width="100%" role="img" xmlns="http://www.w3.org/2000/svg" style="max-width:760px;display:block;margin:0 auto">
+    <title>模糊下装甲板仍可检出的两个不变性</title>
+    <desc>左：模糊把亮度阶跃变成斜坡，但斜坡的 50% 电平交点仍在真实边线上；右：轮廓点沿边中段做 TLS 直线拟合，四角倒角区域被排除，求交得到角点。</desc>
+    <text x="40" y="54" fill="#0f172a" style="font-size:14px;font-weight:500">① 模糊只把阶跃变斜坡，半高交点不动</text>
+    <text x="360" y="54" fill="#0f172a" style="font-size:14px;font-weight:500">② 每条边中段的轮廓点做直线拟合</text>
+    <line x1="40" y1="74" x2="62" y2="74" stroke="#1d4ed8" stroke-width="2"/>
+    <text x="68" y="78" fill="#0f172a" style="font-size:12px">清晰阶跃</text>
+    <line x1="150" y1="74" x2="172" y2="74" stroke="#ea580c" stroke-width="2.2"/>
+    <text x="178" y="78" fill="#0f172a" style="font-size:12px">运动模糊斜坡</text>
+    <path d="M74 240 L172 240 L172 104 L318 104" fill="none" stroke="#1d4ed8" stroke-width="2"/>
+    <path d="M74 240 L142 240 C166 240 176 104 206 104 L318 104" fill="none" stroke="#ea580c" stroke-width="2.2"/>
+    <line x1="74" y1="172" x2="318" y2="172" stroke="#64748b" stroke-width="0.8" stroke-dasharray="4 3"/>
+    <text x="78" y="164" fill="#64748b" style="font-size:12px">50% 电平（自适应阈值）</text>
+    <line x1="172" y1="92" x2="172" y2="252" stroke="#64748b" stroke-width="0.8" stroke-dasharray="2 3"/>
+    <text x="180" y="262" fill="#64748b" style="font-size:12px">真实边线</text>
+    <path d="M422 112 L600 90 L616 198 L438 224 Z" fill="none" stroke="#64748b" stroke-width="0.8" stroke-dasharray="3 3"/>
+    <line x1="412" y1="113.2" x2="616" y2="88.0" stroke="#ea580c" stroke-width="1.5"/>
+    <line x1="598.2" y1="78" x2="617.8" y2="210" stroke="#ea580c" stroke-width="1.5"/>
+    <line x1="630" y1="196.0" x2="426" y2="225.8" stroke="#ea580c" stroke-width="1.5"/>
+    <line x1="439.4" y1="234" x2="420.3" y2="100" stroke="#ea580c" stroke-width="1.5"/>
+    <g fill="#1d4ed8">
+      <circle cx="443.4" cy="109.4" r="2"/><circle cx="466.5" cy="106.5" r="2"/><circle cx="489.6" cy="103.6" r="2"/><circle cx="511" cy="101" r="2"/><circle cx="532.4" cy="98.4" r="2"/><circle cx="555.5" cy="95.5" r="2"/><circle cx="578.6" cy="92.6" r="2"/>
+      <circle cx="601.9" cy="103" r="2"/><circle cx="604" cy="117" r="2"/><circle cx="606.1" cy="131" r="2"/><circle cx="608" cy="144" r="2"/><circle cx="609.9" cy="157" r="2"/><circle cx="612" cy="171" r="2"/><circle cx="614.1" cy="185" r="2"/>
+      <circle cx="594.6" cy="201.1" r="2"/><circle cx="571.5" cy="204.5" r="2"/><circle cx="548.4" cy="207.9" r="2"/><circle cx="527" cy="211" r="2"/><circle cx="505.6" cy="214.1" r="2"/><circle cx="482.5" cy="217.5" r="2"/><circle cx="459.4" cy="220.9" r="2"/>
+      <circle cx="436.1" cy="210.6" r="2"/><circle cx="434" cy="196" r="2"/><circle cx="431.9" cy="181.4" r="2"/><circle cx="430" cy="168" r="2"/><circle cx="428.1" cy="154.6" r="2"/><circle cx="426" cy="140" r="2"/><circle cx="423.9" cy="125.4" r="2"/>
+    </g>
+    <text x="360" y="276" fill="#0f172a" style="font-size:12px">② 每条边只用中段 (t 0.10–0.90)</text>
+    <text x="360" y="294" fill="#64748b" style="font-size:12px">轮廓点做 TLS 鲁棒直线拟合，</text>
+    <text x="360" y="312" fill="#64748b" style="font-size:12px">四角倒角/圆角不参与，邻边求交得角点。</text>
+    <text x="40" y="276" fill="#0f172a" style="font-size:12px">模糊把阶跃变成斜坡，但斜坡的</text>
+    <text x="40" y="294" fill="#64748b" style="font-size:12px">半高交点仍在真实边线上（核对称时</text>
+    <text x="40" y="312" fill="#64748b" style="font-size:12px">严格不变），阈值就取在这个电平。</text>
+  </svg>
+  <figcaption class="archcap"><b>图 3　检测器对运动模糊的两层不变性。</b>左：对称模糊不移动阶跃的 50% 电平交点，自适应阈值把轮廓锁在真实边线上；右：只用各边中段轮廓点做 TLS 直线拟合再求交，四角被模糊磨圆的部分不参与。</figcaption>
+</figure>
+
+<h3>3.4 识别效果实测</h3>
+<table>
+  <tr><th>条件</th><th>检出</th><th>角点 RMS</th><th>来源</th></tr>
+  <tr><td>写实板清晰帧（合成测试）</td><td>是</td><td>2.01 px</td><td><code>test_armor_realism</code></td></tr>
+  <tr><td>写实板 8 px 运动模糊</td><td>是</td><td>2.05 px</td><td><code>test_armor_realism</code></td></tr>
+  <tr><td>10 px 运动模糊单帧流水线</td><td>是</td><td>模糊 2.39 → RL 复原 1.80 px</td><td><code>test_pipeline</code></td></tr>
+  <tr><td>闭环 spin4_144 / 4 板 / 15 ms（原始帧）</td><td>1.000</td><td>4.50 px</td><td><code>test_closed_loop</code></td></tr>
+  <tr><td>闭环同场景（RL 复原后）</td><td>1.000</td><td>3.42 px</td><td><code>test_closed_loop</code></td></tr>
+</table>
+
+<figure class="fig">
+  <img src="hero_sim/hero_view_deblur.png" alt="去模糊对比面板">
+  <figcaption><b>图 4　写实装甲板下的去模糊对比。</b>下方面板给出处理前/后图像、测量模糊与指标（角点 RMS、等效模糊 <code>w50</code>、标定检出率）。写实贴图与检测器共同作用下，模糊帧仍可检出，但复原显著提升角点精度。</figcaption>
+</figure>
+
+<figure class="fig">
+  <img src="hero_sim/hero_view_deblur_zoom.png" alt="去模糊条放大">
+  <figcaption><b>图 5　去模糊对比面板放大。</b>可同时查看模糊图与复原图中的编号、灯条与边缘；面板显示模式、曝光/先验与实时汇总。</figcaption>
+</figure>
+
+<h2 id="s4"><span class="no">4</span>创新三：单梯度瓣残余模糊度量</h2>
+<p>复原是否有效需要“图像域残余模糊宽度”作为直接指标，但写实板与 RL 振铃让传统度量失效：</p>
+<ul>
+  <li><strong>旧度量问题</strong>：在剖面 50% 交点处取局部斜率换算宽度，会把 RL 过冲/振铃造成的陡峭过零点算成“窄边缘”，出现“复原图反而更模糊”的假象；且写实板的编号、灯条、倒角会在法线剖面上产生多个梯度瓣，简单取最大/最小亮度易受污染。</li>
+  <li><strong>新度量 <code>edge_profiles</code></strong>：沿每条边 <code>frac∈{0.2,0.8}</code> 位置做双线性插值剖面（0.25 px 步长、±<code>half_width</code>）；识别<strong>正梯度（向内变亮）连通瓣</strong>（峰值 &gt;0.12、梯度积分质量 ≥4），选最接近几何边界（<code>s=0</code>）的一瓣作为该边界的梯度；在瓣内对梯度做累计质量，取 10% 与 90% 分位的位置差得 <code>w1090</code>，盒式核等效宽度
+    <div class="formula">w50 = w1090 / 0.8　（盒式模糊下 10–90% 宽度 = 0.8·核宽）</div>
+  </li>
+</ul>
+<p>该度量只依赖“穿过这一条边界的单瓣梯度质量”的分布，不依赖交点局部斜率，因此对过冲、振铃、亮度缩放、内部纹理都不敏感；同时在 <code>off50</code> 上仍保留 50% 交点位置用于剖面级修边回退。回归中的直接证据：合成阶跃 + 矩形 PSF 下，卷积模糊使 <code>w50</code> 由清晰值升到 9.16 px，Wiener/RL 复原后降到 4.79 px；闭环中 5.70 → 5.07 px（写实纹理板存在 ±20% 内的波动，规范见 <code>test_deblur.py</code> 容差）。</p>
+<div class="note"><strong>为什么写实板下波动更大？</strong>3 m 处板高约数十像素，外缘倒角、LED 灯条与白编号在法线剖面内与边界瓣部分重叠；不同姿态/亚像素相位会改变瓣的质量分布。因此回归对写实纹理板采用“不劣化超过 +20%”的容差，而以角点 RMS 与检出率作为主指标。</div>
+
+<h2 id="s5"><span class="no">5</span>创新四：编码曝光与仿射轨迹时空反卷积</h2>
+
+<h3>5.1 均匀曝光的可逆性瓶颈</h3>
+<p>均匀曝光在曝光窗内全程积分，运动 PSF 是一段沿运动方向的盒式核；其频域为 <code>sinc</code>，存在成片零点，反卷积只能靠正则（Wiener 的 <code>nsr</code>）或早停（RL 迭代）压制噪声，代价是残余模糊与振铃。对于旋转靶机，全局单一方向 PSF 还不能描述“板面不同部位拖尾方向不同”。</p>
+
+<h3>5.2 编码曝光（频闪/编码快门）</h3>
+<p>把曝光窗等分为 K 个时间窗，按 0/1 码型 <code>c∈{0,1}^K</code> 仅在码为 1 时开窗采样，PSF 为离散采样之和：</p>
+<div class="formula">k_c(s) = (1/Σc) · Σ_i c_i · δ( s − ((i+0.5)/K − 0.5) )　（s 沿运动方向，核长 = 像素位移）</div>
+<ul>
+  <li><strong>非对称核</strong>：PSF 按时间顺序放置，<code>richardson_lucy</code> / <code>wiener_deconv</code> 使用卷积积分（而非相关），保证能量与方向正确；</li>
+  <li><strong>可逆性提升</strong>：非对称且分布更连续，频域无大片零点，同样 <code>nsr</code> 下复原更接近原图；代价是通光量按占空比 <code>d=Σc/K</code> 下降，散粒噪声按 <code>1/√d</code> 上升；</li>
+  <li><strong>码型</strong>（<code>CODED_PATTERNS</code>，离线以 PSF 可逆性指标搜索/对照得到）：</li>
+</ul>
+<table>
+  <tr><th>键</th><th>码型（0/1，按时间顺序）</th><th>位数</th><th>占空比</th><th>定位</th></tr>
+  <tr><td><code>c21</code></td><td><code>010011000101000011111</code></td><td>21</td><td>0.48</td><td>默认：PSNR/SSIM/RMS 均衡</td></tr>
+  <tr><td><code>a25</code></td><td><code>1100100010000110000111111</code></td><td>25</td><td>0.48</td><td>PSNR/角点最优候选</td></tr>
+  <tr><td><code>lit15</code></td><td><code>111101011001000</code></td><td>15</td><td>0.53</td><td>文献风格 15 位，对照</td></tr>
+  <tr><td><code>r25</code></td><td><code>0010110101001011111101100</code></td><td>25</td><td>0.56</td><td>随机 25 位，对照</td></tr>
+</table>
+
+<h3>5.3 仿射轨迹时空 Richardson-Lucy</h3>
+<p>旋转/缩放靶机的曝光内运动不是全局平移，而可用一组曝光内四边形描述。由跟踪到的四元组序列 <code>{q_k}</code>（首/中/末或更密），对每个时刻 <code>s</code> 估计“中心→时刻”仿射映射 <code>T_s(x)=A_s x+b_s</code>，取 <code>Φ_s=T_s^{-1}</code> 作为中心清晰图到该时刻观测的几何映射。成像模型为</p>
+<div class="formula">y(x) = Σ_k w_k · S( Φ_k(x) ),　Σ_k w_k = 1；编码曝光时 w_k ∈ {0,1}（只对开窗时刻求和）</div>
+<p>用 RL 迭代求 <code>S</code>：正向按 <code>Φ_k</code> 采样，伴随按 <code>T_k</code> 采样并乘以雅可比 <code>|det A_k|</code>（形变面积修正）。实现为 <code>trajectory_spacetime_deconv</code>；<code>prior_flow_from_quads</code> 用首/中/末三个四边形直接给出每像素位移场，<code>densify_quads</code> 可对编码曝光窗加密时刻采样。</p>
+<p>与“全局线状 PSF 反卷积”的区别：允许每个像素的位移方向与大小不同，旋转/缩放/透视拖尾不再被近似为单一方向；与“通用 Farneback 光流场”的区别：位移场来自跟踪先验（少量四边形），无光流噪声、可在编码曝光下精确对应开窗时刻。</p>
+
+<h3>5.4 闭环公平对比（写实板 / spin4_144 / 3 m / 4 板 / 15 ms / 60 fps / 4 s / seed 0）</h3>
+<table>
+  <tr><th>配置</th><th>视场内检出率</th><th>命中</th><th>角点 RMS 均值 (px)</th><th>角点 RMS 中位 (px)</th><th>等效模糊 <code>w50</code> (px)</th><th>标定 <code>p_det</code></th><th>耗时 (s)</th></tr>
+  <tr><td>均匀 + RL（<code>uniform_rl</code>）<span class="tag">默认交互</span></td><td>1.000</td><td>4/4</td><td>3.39</td><td>1.47</td><td>5.05</td><td>0.995</td><td>2.75</td></tr>
+  <tr><td>编码 c21 + RL</td><td>1.000</td><td>4/4</td><td>3.97</td><td>2.35</td><td><strong>4.23</strong></td><td>0.997</td><td>2.46</td></tr>
+  <tr><td>编码 a25 + RL</td><td>1.000</td><td>4/4</td><td>4.27</td><td>2.43</td><td><strong>4.08</strong></td><td>0.997</td><td>2.58</td></tr>
+  <tr><td>编码 lit15 + RL</td><td>1.000</td><td>4/4</td><td>5.18</td><td>2.99</td><td>4.53</td><td>0.997</td><td>2.25</td></tr>
+  <tr><td>均匀 + 轨迹先验</td><td>1.000</td><td>4/4</td><td>2.92</td><td>1.43</td><td>4.81</td><td>0.995</td><td>2.74</td></tr>
+  <tr><td><strong>编码 c21 + 轨迹先验</strong></td><td>1.000</td><td>4/4</td><td><strong>1.71</strong></td><td><strong>1.22</strong></td><td>4.61</td><td>0.997</td><td>3.83</td></tr>
+  <tr><td>编码 a25 + 轨迹先验</td><td>1.000</td><td>4/4</td><td><strong>1.76</strong></td><td><strong>1.19</strong></td><td>4.71</td><td>0.997</td><td>4.33</td></tr>
+  <tr><td>均匀 + Wiener</td><td>1.000</td><td>4/4</td><td>4.14</td><td>2.02</td><td>4.59</td><td>0.996</td><td>1.66</td></tr>
+  <tr><td>编码 c21 + Wiener</td><td>1.000</td><td>4/4</td><td>2.38</td><td>2.04</td><td><strong>4.00</strong></td><td>0.997</td><td>1.87</td></tr>
+</table>
+<ol>
+  <li><strong>写实检测鲁棒性</strong>：所有 10 组配置视场内检出率均为 1.000、命中 4/4 不降。</li>
+  <li><strong>轨迹先验是角点精度的主要增益</strong>：均匀 + RL 3.39 → 均匀 + 轨迹 2.92 → 编码 c21 + 轨迹 <strong>1.71</strong>（中位 1.22）；a25 组合 1.76（中位 1.19）。旋转靶机下单一方向 PSF 无法对齐四边，仿射时空模型显著更贴合。</li>
+  <li><strong>编码曝光单独使用降低残余模糊</strong>：均匀 RL <code>w50</code> 5.05 → c21 4.23 / a25 4.08；Wiener 下 4.14 → c21 2.38；但角点 RMS 均值受少数离群帧影响（码型通光量低、噪声更高），中位数与 <code>w50</code> 更稳定。</li>
+  <li><strong>速度-精度取舍</strong>：均匀 + RL 最快（2.75 s）作为默认交互；c21/a25 + 轨迹优先用于“需高指标”模式，耗时 3.83–4.33 s（4 s 流的离线批量口径，非实时播放帧率）。</li>
+</ol>
+
+<figure class="fig">
+  <img src="hero_sim/hero_view_spacetime.png" alt="曝光内 flow 与时空反卷积">
+  <figcaption><b>图 6　曝光内 dense flow 重建 + 时空反卷积。</b>在多帧 / 轨迹先验模式下，模拟器同时展示配准、流场与时域联合复原结果。</figcaption>
+</figure>
+
+<h2 id="s6"><span class="no">6</span>创新五：非刚性多帧融合与曝光内 dense flow</h2>
+
+<h3>6.1 薄板样条（TPS）非刚性配准</h3>
+<p>装甲板在快速旋转/透视变化下，帧间不是刚性或相似变换，而是轻微非刚性形变。原实现用 4 角点相似变换；本轮升级为 <strong>TPS 薄板样条</strong>：控制点取 4 角 + 每边 3 个采样点共 16 点，构造径向基插值 <code>x→A·[1,x,y,w(r)]</code>，在 <code>tps_warp</code> 中对整帧反向映射重采样。回归验证：控制点插值误差 2.7e−14 px；形变后板体质心落位误差 &lt;1.5 px；在多帧 burst 融合中，TPS 配准残余 0.733 px，优于相似变换的 1.171 px（<code>test_tps_in_burst</code>）。</p>
+
+<h3>6.2 多帧融合策略与离群帧剔除</h3>
+<ul>
+  <li><strong>模式</strong>：<code>multi</code>（对齐平均）、<code>multi_wiener</code>（对齐后联合 Wiener）、<code>burst</code>（多帧联合反卷积）；多帧流水线给出 <code>mode</code> 与配准残差。</li>
+  <li><strong>离群帧剔除</strong>：缩放偏差 &gt;4% 或配准残差 &gt;1.2 px 的帧不参与融合（回归：6 帧中保留 5 帧）。</li>
+  <li><strong>联合反卷积的统计解释</strong>：同核重复 K 帧时，联合 Wiener 等价于单帧 Wiener 且 <code>nsr/K</code>，回归验证 <code>mean|Δ|=0.999</code>——多帧融合的理论收益就是噪声方差按 1/K 下降、可承受更小正则。</li>
+  <li><strong>闭环</strong>：多帧模式在 4 板 / 4 s 流中产生 434 帧统计，视场内检出率 1.000，角点 RMS 中位 2.30 px，同 seed 可复现。</li>
+</ul>
+
+<h3>6.3 曝光内 dense flow 重建</h3>
+<p>曝光时间内目标在运动，单帧模糊本身蕴含运动方向与尺度的信息。工程上以配准后的帧对做 Farneback 稠密光流并叠加跟踪先验场（<code>prior_flow_from_quads</code>），重建曝光内逐像素位移场：</p>
+<div class="formula">d(x) = Φ_start(x) − Φ_end(x)　（每像素曝光内位移，限幅防背景噪声发散）</div>
+<p>回归：目标区重建位移均值 6.23 px、中位 5.23 px、最大 8.03 px，与运动方向一致且幅值被限幅；以该流场驱动的时空反卷积把锐度指标从 365 提升到 646（<code>test_dense_flow_and_spacetime</code>）。该流场同时作为 <code>st</code>（spacetime）模式的先验，用于 <code>trajectory_spacetime_deconv</code>。</p>
+
+<figure class="fig">
+  <img src="hero_sim/hero_view_multiframe.png" alt="多帧配准融合">
+  <figcaption><b>图 7　多帧配准融合模式界面。</b>展示多帧配准/融合结果、闭环指标与去模糊面板（写实装甲板与真实靶机保持同步）。</figcaption>
+</figure>
+
+<h2 id="s7"><span class="no">7</span>工程实现与实时交互</h2>
+<p>所有创新都接入 <code>tools/hero_view.py</code> 的 SSE 实时模拟器与参数抽屉，可直接在浏览器中切换对比，避免“只跑离线脚本”的断层：</p>
+<table>
+  <tr><th>参数抽屉项</th><th>可选值</th><th>作用</th></tr>
+  <tr><td><code>deblur_mode</code></td><td><code>rl</code> / <code>wiener</code> / <code>multi</code> / <code>multi_wiener</code> / <code>st</code>…</td><td>选择单帧 RL、Wiener、多帧融合或时空联合复原</td></tr>
+  <tr><td><code>deblur_exposure</code></td><td><code>uniform</code> / <code>coded</code></td><td>均匀曝光或编码曝光</td></tr>
+  <tr><td><code>deblur_code</code></td><td><code>c21</code> / <code>a25</code> / <code>lit15</code> / <code>r25</code></td><td>编码码型</td></tr>
+  <tr><td><code>deblur_prior</code></td><td><code>none</code> / <code>traj</code></td><td>是否启用仿射轨迹时空反卷积先验</td></tr>
+  <tr><td><code>deblur_reg</code> / <code>deblur_flow</code></td><td><code>tps</code>/<code>sim</code>；<code>1</code>/<code>0</code></td><td>配准方式（TPS/相似）与是否启用曝光内 flow</td></tr>
+  <tr><td><code>deblur</code> / <code>deblur_nsr</code></td><td>开/关；浮点</td><td>去模糊总开关与 Wiener 正则噪声比</td></tr>
+</table>
+<p>界面同步显示：2D 相机视图（写实贴图 + 暗角/颗粒）、3D 靶板（surface/emissive）、去模糊前后小图与指标行（模式、曝光/先验、角点 RMS、<code>w50</code>、<code>p_det</code>）、闭环汇总。新增 <code>GET /api/plate_texture</code> 提供 PNG 贴图；<code>deblur_view</code> 与 <code>league_sim</code> 的 summary 同步输出 <code>exposure/code/duty/prior</code>，保证离线实验与界面统计口径一致。</p>
+<p><strong>性能优化</strong>：<code>_convolve_same</code> 对稀疏/线状核改为非零抽头移位累加，<code>richardson_lucy</code> 全程 <code>float32</code>；单次 RL 流水线由 ~425 ms 降到 ~85 ms。贴图透视绘制 1.2–4 ms/次；4 张贴图首次生成 0.63 s 后缓存复用。<code>tests/test_deblur.py</code> 全程 24.1 s。</p>
+
+<h2 id="s8"><span class="no">8</span>验证、回归与复现</h2>
+
+<h3>8.1 回归测试</h3>
+<table>
+  <tr><th>套件</th><th>通过</th><th>覆盖重点</th></tr>
+  <tr><td><code>tests/test_deblur.py</code></td><td>63/63</td><td>PSF 归一化/方向、Wiener/RL、写实装甲板 7 项、单帧流水线、闭环、多帧、TPS、光流、dense flow、时空反卷积、编码曝光/轨迹先验、同 seed 复现</td></tr>
+  <tr><td><code>tests/test_hero_sim.py</code></td><td>25/25</td><td>重装机器人物理、PnP/PMP 流水线、3D/2D 视图数据、靶机命中</td></tr>
+  <tr><td><code>tests/test_league_sim.py</code></td><td>41/41</td><td>联盟赛场景、检测/命中、deblur 接入、汇总口径</td></tr>
+  <tr><td><code>tests/test_all.py</code></td><td>97/97</td><td>全链路数值回归</td></tr>
+  <tr><td><code>tests/test_simfire.py</code></td><td>23/23</td><td>离线仿真发火流程（不驱动硬件）</td></tr>
+</table>
+
+<h3>8.2 闭环接入回归（写实板 / spin4_144 / 4 板 / 15 ms）</h3>
+<table>
+  <tr><th>指标</th><th>关闭去模糊（原始模糊帧）</th><th>开启（RL 复原帧）</th></tr>
+  <tr><td>图像域角点 RMS 均值</td><td>4.50 px</td><td><strong>3.42 px</strong></td></tr>
+  <tr><td>等效模糊 <code>w50</code></td><td>5.70 px</td><td>5.07 px</td></tr>
+  <tr><td>标定检出率 <code>p_det</code></td><td>0.993</td><td>0.995</td></tr>
+  <tr><td>视场内检出率</td><td>0.967（基线）</td><td><strong>1.000</strong></td></tr>
+  <tr><td>命中</td><td>6/6</td><td>6/6</td></tr>
+</table>
+<div class="ok"><strong>结论：</strong>写实贴近实拍的同时，检测、复原、融合全链路指标保持一致或提升；所有改动不引入回归（5 套共 249 项检查全部通过，0 失败），所有实验固定 seed 可复现。</div>
+
+<h3>8.3 复现命令</h3>
+<pre><code>cd /Users/yuefeng/gordon-rm/deploy/autoaim_competition
+# 回归（需用带 numpy/cv2 的解释器）
+/Users/yuefeng/.pyenv/versions/3.11.13/bin/python3 tests/test_deblur.py
+
+# 启动离线实时模拟器（本机端口，不连接任何硬件）
+/Users/yuefeng/.pyenv/versions/3.11.13/bin/python3 tools/hero_view.py --port 8765 --host 127.0.0.1
+# 默认均匀曝光 + RL：
+#   http://127.0.0.1:8765/?preset=spin4_144&amp;t=1.1&amp;paused=1&amp;deblur=1&amp;deblur_mode=rl
+# 编码曝光 c21 + 轨迹先验 + TPS + 曝光内 flow：
+#   http://127.0.0.1:8765/?preset=spin4_144&amp;t=1.1&amp;paused=1&amp;deblur=1&amp;deblur_exposure=coded&amp;deblur_code=c21&amp;deblur_prior=traj&amp;deblur_reg=tps&amp;deblur_flow=1</code></pre>
+
+<h2 id="s9"><span class="no">9</span>创新定位、局限与后续</h2>
+
+<h3>9.1 与常规做法的差异</h3>
+<table>
+  <tr><th>维度</th><th>常规做法</th><th>本方案</th><th>可量化收益</th></tr>
+  <tr><td>仿真目标</td><td>纯色矩形/示意灯条</td><td>程序化写实贴图（磨砂面板/倒角金属边/螺丝/编号/LED+光晕），2D RGBA 与 3D surface/emissive 双视图</td><td>贴图特征占比：暗 0.848 / 白 0.143 / 橙 0.105；光晕峰值 156</td></tr>
+  <tr><td>检测器</td><td>红色显著度阈值 + <code>approxPolyDP</code></td><td>亮度域自适应 50% 外缘电平 + minAreaRect 粗定位 + 轮廓 TLS/Cauchy IRLS 直线拟合求交</td><td>写实板清晰 2.01 px、8 px 模糊 2.05 px；闭环原始帧 det 1.000</td></tr>
+  <tr><td>残余模糊度量</td><td>50% 交点局部斜率换算</td><td>单正梯度连通瓣的 10–90% 质量宽度，盒式等效 <code>w50=w1090/0.8</code></td><td>对 RL 过冲/振铃/写实纹理稳健（9.16 → 4.79 px 单调）</td></tr>
+  <tr><td>复原成像模型</td><td>均匀曝光盒式 PSF，单帧 Wiener/RL</td><td>编码曝光（c21/a25/lit15/r25 非对称 PSF）+ 仿射轨迹时空 RL（雅可比修正、编码开窗时刻精确对应）</td><td>c21_rl <code>w50</code> 5.05 → 4.23；c21+Wiener 4.14 → 2.38；c21_traj RMS 3.39 → 1.71</td></tr>
+  <tr><td>多帧</td><td>4 角点相似变换对齐 + 平均</td><td>TPS 16 控制点非刚性配准 + 离群帧剔除 + 联合 Wiener（<code>nsr/K</code>）+ 曝光内 dense flow 时空反卷积</td><td>TPS 配准 0.733 vs 相似 1.171 px；多帧闭环 det 1.000、中位 RMS 2.30 px</td></tr>
+  <tr><td>评测闭环</td><td>单张样例图</td><td>SSE 实时模拟器 + 参数抽屉 + 同 seed 可复现 + 5 套回归</td><td>249 项检查全通过；离线批量 4 s 流 2.25–4.33 s 处理</td></tr>
+</table>
+
+<h3>9.2 局限与后续工作</h3>
+<ul>
+  <li><strong>写实板尺度与度量波动</strong>：3 m 处大板仅约 180 px 宽、小板更小；外缘倒角、LED 与编号在法线剖面内与边界瓣部分混叠，<code>w50</code> 在部分姿态有 ±20% 内波动，因此主指标采用角点 RMS 与检出率。后续可考虑亚像素级边缘模型（双边缘/多瓣分离）与分辨率自适应核。</li>
+  <li><strong>编码曝光的硬件前提</strong>：目前仅在离线仿真验证；实机需要频闪快门/编码曝光控制，且占空比 0.48 使散粒噪声上升约 <code>1/√0.48≈1.44×</code>，需结合多帧融合（方差按 1/K 降）或提高照明/增益补偿。</li>
+  <li><strong>旋转靶机的多帧残差</strong>：TPS 已显著优于相似变换，但快速旋转下仍有帧间形状残差；后续可做时空联合优化（同时估计轨迹与清晰图）或引入学习式去模糊先验做对照。</li>
+  <li><strong>实机迁移</strong>：本工作所有结论均为离线数值/图像仿真；落实到真实相机时需复核曝光时间、增益、噪声模型与 PnP 精度链（当前检测器已按亮度域设计，不依赖队伍颜色，迁移成本较低）。</li>
+</ul>
+
+<h2 id="appx"><span class="no">A</span>附录：文件清单与指标定义</h2>
+
+<h3>A.1 文件与接口</h3>
+<table>
+  <tr><th>文件</th><th>职责</th></tr>
+  <tr><td><code>autoaim/armor_art.py</code></td><td>写实装甲板贴图生成（<code>_make_texture</code>、<code>get_texture</code>）、透视绘制（<code>draw_plate</code>）、PNG 导出（<code>render_texture_png</code>）、队伍调色板 <code>TEAM_PALETTES</code></td></tr>
+  <tr><td><code>autoaim/deblur.py</code></td><td>运动 PSF（均匀/编码）、Wiener/RL、单帧/多帧流水线、TPS、光流、dense flow、时空反卷积、写实板角点检测与 <code>edge_profiles</code> 度量</td></tr>
+  <tr><td><code>autoaim/league_sim.py</code></td><td>联盟赛场景与闭环统计；<code>ScenarioConfig</code> 支持 <code>deblur_exposure/code/prior</code>；summary 输出 <code>exposure/code/duty/prior</code></td></tr>
+  <tr><td><code>tools/hero_view.py</code></td><td>SSE 实时模拟器、参数抽屉、<code>/api/plate_texture</code>、<code>/api/deblur*</code> 接口</td></tr>
+  <tr><td><code>tools/hero_view_static/app.js</code> / <code>style.css</code> / <code>index.html</code></td><td>2D 相机视图（RGBA 贴图 + 贴图回退）、3D 靶板材质、去模糊面板与曝光/先验显示、相机暗角/颗粒</td></tr>
+  <tr><td><code>tests/test_deblur.py</code></td><td>63 项回归（含写实装甲板 7 项）</td></tr>
+  <tr><td><code>docs/DEBLUR_RESEARCH_20261223.md</code></td><td>研究记录（公式、对比表、局限）</td></tr>
+  <tr><td><code>docs/hero_sim/*.png</code></td><td>文档用界面截图（写实板全景/特写、去模糊、多帧、时空）</td></tr>
+</table>
+
+<h3>A.2 指标定义</h3>
+<table>
+  <tr><th>指标</th><th>定义</th></tr>
+  <tr><td>角点 RMS（px）</td><td>检出四边形 4 顶点相对真实四边形的均方根误差（顺序一致后逐点欧氏距离）</td></tr>
+  <tr><td>等效模糊 <code>w50</code>（px）</td><td>边缘剖面单正梯度瓣 10%–90% 累计质量宽度 <code>w1090</code> 除以 0.8（盒式核等效宽度）</td></tr>
+  <tr><td>标定检出率 <code>p_det</code></td><td>对检测置信度/图像域检出做标定后的平均检出概率（闭环 summary 输出）</td></tr>
+  <tr><td>视场内检出率</td><td>目标在视场内的帧中成功检出的比例（闭环 summary）</td></tr>
+  <tr><td>命中</td><td>发射弹丸与靶板/装甲板命中判定计数（纯仿真）</td></tr>
+</table>
+
+<footer>
+  写实装甲板仿真与运动去模糊 · 创新成果技术文档 v1　｜　代码基线：<code>deploy/autoaim_competition</code>　｜　日期：2026-12-23<br>
+  全部实验为离线数值/图像仿真，固定 seed，可复现；未连接相机、串口或机器人，未发射实弹。<br>
+  配套文件：<code>README.md</code>（项目总览）、<code>docs/DEBLUR_RESEARCH_20261223.md</code>（研究记录）、<code>docs/hero_sim/</code>（截图）。
+</footer>
+
+</main>
+</body>
+</html>
